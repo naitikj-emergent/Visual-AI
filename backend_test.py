@@ -334,6 +334,8 @@ class VisualAITester:
                 
         except Exception as e:
             return self.log_test("List Sessions with Subject", False, f"Exception: {str(e)}")
+    
+    def test_delete_session(self):
         """Test DELETE /api/sessions/{id}"""
         if not self.session_id:
             return self.log_test("Delete Session", False, "No session ID available")
