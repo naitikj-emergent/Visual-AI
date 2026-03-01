@@ -1,4 +1,4 @@
-import { Plus, MessageSquare, Trash2, ImageIcon, Clock } from "lucide-react";
+import { Plus, MessageSquare, Trash2, ImageIcon, Clock, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +27,19 @@ function formatRelativeTime(dateStr) {
     return "";
   }
 }
+
+const SUBJECT_SHORT = {
+  general: "",
+  dsa: "DSA",
+  mathematics: "Math",
+  physics: "Phys",
+  chemistry: "Chem",
+  biology: "Bio",
+  computer_science: "CS",
+  english: "Eng",
+  history: "Hist",
+  economics: "Econ",
+};
 
 export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat, onDelete, loading }) {
   return (
@@ -81,7 +94,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
                 <MessageSquare className="h-5 w-5 text-muted-foreground/50" />
               </div>
               <p className="text-sm text-muted-foreground">No conversations yet</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">Start by uploading an image</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">Start a new chat above</p>
             </div>
           ) : (
             sessions.map((session) => (
@@ -102,6 +115,8 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
                 )}>
                   {session.has_image ? (
                     <ImageIcon className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
+                  ) : session.subject && session.subject !== "general" ? (
+                    <GraduationCap className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
                   ) : (
                     <MessageSquare className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
                   )}
@@ -111,11 +126,18 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
                     "text-[13px] font-medium truncate leading-tight",
                     activeSessionId === session.id ? "text-primary" : "text-foreground/80"
                   )}>{session.title}</p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 truncate">
-                    {session.message_count > 0 && `${session.message_count} msgs`}
-                    {session.message_count > 0 && session.updated_at && " · "}
-                    {session.updated_at && formatRelativeTime(session.updated_at)}
-                  </p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    {session.subject && SUBJECT_SHORT[session.subject] && (
+                      <span className="text-[9px] font-semibold uppercase bg-primary/8 text-primary/70 px-1.5 py-0.5 rounded">
+                        {SUBJECT_SHORT[session.subject]}
+                      </span>
+                    )}
+                    <span className="text-[10px] text-muted-foreground/60 truncate">
+                      {session.message_count > 0 && `${session.message_count} msgs`}
+                      {session.message_count > 0 && session.updated_at && " · "}
+                      {session.updated_at && formatRelativeTime(session.updated_at)}
+                    </span>
+                  </div>
                 </div>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -138,19 +160,6 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
           )}
         </div>
       </ScrollArea>
-
-      {/* Footer */}
-      <Separator className="mx-4" />
-      <div className="p-4 pt-3">
-        <div className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground/50">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="m15 9-6 6"/>
-            <path d="m9 9 6 6"/>
-          </svg>
-          Powered by GPT-4o Vision
-        </div>
-      </div>
     </div>
   );
 }

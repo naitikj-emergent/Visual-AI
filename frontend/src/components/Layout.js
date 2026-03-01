@@ -14,6 +14,7 @@ export default function Layout() {
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
+  const [subjects, setSubjects] = useState([]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -38,9 +39,19 @@ export default function Layout() {
     }
   }, []);
 
+  const fetchSubjects = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/subjects`);
+      setSubjects(res.data);
+    } catch (err) {
+      console.error("Failed to fetch subjects:", err);
+    }
+  }, []);
+
   useEffect(() => {
     fetchSessions();
-  }, [fetchSessions]);
+    fetchSubjects();
+  }, [fetchSessions, fetchSubjects]);
 
   useEffect(() => {
     if (activeSessionId) {
@@ -50,11 +61,11 @@ export default function Layout() {
     }
   }, [activeSessionId, fetchSession]);
 
-  const createSession = async () => {
+  const createSession = async (subject = "general") => {
     try {
-      const res = await axios.post(`${API}/sessions`, { title: "New Chat" });
+      const res = await axios.post(`${API}/sessions`, { title: "New Chat", subject });
       setSessions((prev) => [
-        { id: res.data.id, title: res.data.title, has_image: false, message_count: 0, created_at: res.data.created_at, updated_at: res.data.updated_at },
+        { id: res.data.id, title: res.data.title, subject: res.data.subject, has_image: false, message_count: 0, created_at: res.data.created_at, updated_at: res.data.updated_at },
         ...prev,
       ]);
       setActiveSessionId(res.data.id);
@@ -72,9 +83,20 @@ export default function Layout() {
         setActiveSessionId(null);
         setActiveSession(null);
       }
-      toast.success("Session deleted");
+      toast.success("Chat deleted");
     } catch (err) {
       toast.error("Failed to delete session");
+    }
+  };
+
+  const updateSubject = async (sessionId, subject) => {
+    try {
+      await axios.patch(`${API}/sessions/${sessionId}/subject`, { subject });
+      await fetchSession(sessionId);
+      await fetchSessions();
+      toast.success("Subject updated");
+    } catch (err) {
+      toast.error("Failed to update subject");
     }
   };
 
@@ -93,7 +115,7 @@ export default function Layout() {
         setActiveSessionId(id);
         setMobileOpen(false);
       }}
-      onNewChat={createSession}
+      onNewChat={() => createSession("general")}
       onDelete={deleteSession}
       loading={loading}
     />
@@ -142,10 +164,12 @@ export default function Layout() {
         {activeSession ? (
           <ChatInterface
             session={activeSession}
+            subjects={subjects}
             onRefresh={refreshSession}
+            onUpdateSubject={updateSubject}
           />
         ) : (
-          <EmptyState onNewChat={createSession} />
+          <EmptyState onNewChat={createSession} subjects={subjects} />
         )}
       </main>
     </div>
