@@ -163,38 +163,43 @@ class VisualAITester:
             return self.log_test("Upload Image", False, f"Exception: {str(e)}")
     
     def test_ask_without_image(self):
-        """Test POST /api/sessions/{id}/ask without image (should return 400)"""
-        if not self.session_id:
-            return self.log_test("Ask Without Image", False, "No session ID available")
-        
+        """Test POST /api/sessions/{id}/ask without image (text-only mode - should work in iteration 3)"""
         # Create a new session without image for this test
         try:
             # Create fresh session
-            payload = {"title": "No Image Session"}
+            payload = {"title": "Text Only Session"}
             response = requests.post(f"{self.base_url}/sessions", json=payload, timeout=10)
             if response.status_code != 200:
                 return self.log_test("Ask Without Image", False, "Failed to create test session")
             
             no_img_session_id = response.json().get("id")
             
-            # Try to ask without uploading image first
-            ask_payload = {"text": "What do you see?"}
+            # Ask a text-only question (no image needed in iteration 3)
+            ask_payload = {"text": "What is the capital of France?"}
             response = requests.post(
                 f"{self.base_url}/sessions/{no_img_session_id}/ask",
                 json=ask_payload,
-                timeout=10
+                timeout=30  # AI processing time
             )
             
-            # Should return 400 error
-            success = response.status_code == 400
-            return self.log_test(
-                "Ask Without Image",
-                success,
-                f"Status: {response.status_code} (Expected 400)"
-            )
+            # Should return 200 success in iteration 3 (images are optional now)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                has_response = "text" in data and len(data.get("text", "")) > 0
+                is_assistant = data.get("role") == "assistant"
+                
+                return self.log_test(
+                    "Ask Without Image (Text-Only)",
+                    has_response and is_assistant,
+                    f"Role: {data.get('role')}, Response Length: {len(data.get('text', ''))}"
+                )
+            else:
+                return self.log_test("Ask Without Image (Text-Only)", False, f"Status: {response.status_code}")
                 
         except Exception as e:
-            return self.log_test("Ask Without Image", False, f"Exception: {str(e)}")
+            return self.log_test("Ask Without Image (Text-Only)", False, f"Exception: {str(e)}")
     
     def test_ask_with_image(self):
         """Test POST /api/sessions/{id}/ask with image"""
