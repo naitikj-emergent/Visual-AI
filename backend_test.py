@@ -358,7 +358,7 @@ class VisualAITester:
 
     def run_all_tests(self):
         """Run all backend API tests in sequence"""
-        print("🚀 Starting VisualAI Backend API Tests")
+        print("🚀 Starting VisualAI Backend API Tests - Iteration 3")
         print("=" * 50)
         
         # Health check
@@ -366,14 +366,18 @@ class VisualAITester:
             print("❌ Health check failed - stopping tests")
             return False
         
-        # Session management tests
-        self.test_create_session()
-        self.test_list_sessions() 
-        self.test_get_session()
+        # Subject functionality tests (new in iteration 3)
+        self.test_get_subjects()
         
-        # Image functionality tests
+        # Session management tests with new subject features
+        self.test_create_session_with_subject()
+        self.test_list_sessions_with_subject()
+        self.test_get_session()
+        self.test_update_subject()
+        
+        # Image functionality tests (images now optional)
         self.test_upload_image()
-        self.test_ask_without_image()  # Test error case
+        self.test_ask_without_image()  # Test text-only mode (should work now)
         self.test_ask_with_image()     # Test success case with AI
         
         # Cleanup
