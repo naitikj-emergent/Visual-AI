@@ -1,9 +1,9 @@
 import { useState, useRef, useCallback } from "react";
-import { Upload, Image, X } from "lucide-react";
+import { Upload, ImageIcon, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export default function ImageUpload({ onUpload }) {
@@ -60,33 +60,35 @@ export default function ImageUpload({ onUpload }) {
   return (
     <div data-testid="image-upload-zone">
       {preview ? (
-        <div className="relative rounded-xl overflow-hidden border bg-muted/50">
-          <img src={preview} alt="Preview" className="w-full max-h-[400px] object-contain" />
+        <div className="relative rounded-xl overflow-hidden border bg-muted/30 image-container">
+          <img src={preview} alt="Preview" className="w-full max-h-[360px] object-contain" />
           {uploading && (
-            <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 bg-background/70 backdrop-blur-sm flex items-center justify-center">
+              <div className="flex items-center gap-2.5 text-sm font-medium bg-card rounded-full px-5 py-2.5 shadow-lg border">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 Uploading...
               </div>
             </div>
           )}
           {!uploading && (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="icon"
-              className="absolute top-2 right-2 bg-background/80 hover:bg-background rounded-full"
+              className="absolute top-3 right-3 rounded-full shadow-md h-8 w-8"
               onClick={clearPreview}
               aria-label="Remove image"
               data-testid="remove-preview-btn"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>
       ) : (
         <div
-          className={`relative rounded-xl border-2 border-dashed p-8 md:p-12 text-center cursor-pointer transition-all duration-200 ${
-            dragging ? "drop-zone-active border-primary bg-primary/5" : "border-border hover:border-muted-foreground/40 hover:bg-muted/50"
+          className={`relative rounded-xl border-2 border-dashed p-8 md:p-10 text-center cursor-pointer transition-all duration-300 group ${
+            dragging
+              ? "drop-zone-active border-primary"
+              : "border-border/70 hover:border-primary/30 hover:bg-primary/[0.02]"
           }`}
           onClick={() => fileRef.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -103,18 +105,20 @@ export default function ImageUpload({ onUpload }) {
             data-testid="file-input"
           />
           <div className="space-y-4">
-            <div className="mx-auto w-14 h-14 rounded-xl bg-muted flex items-center justify-center">
+            <div className={`mx-auto w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+              dragging ? "bg-primary/10 scale-110" : "bg-muted group-hover:bg-primary/5"
+            }`}>
               {dragging ? (
-                <Image className="h-7 w-7 text-primary" />
+                <ImageIcon className="h-8 w-8 text-primary" />
               ) : (
-                <Upload className="h-7 w-7 text-muted-foreground" />
+                <Upload className="h-8 w-8 text-muted-foreground group-hover:text-primary/60 transition-colors duration-300" />
               )}
             </div>
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-semibold text-foreground/80">
                 {dragging ? "Drop your image here" : "Drop an image here or click to browse"}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1.5">
                 JPEG, PNG, or WebP &middot; Max 10MB
               </p>
             </div>
