@@ -199,7 +199,7 @@ async def ask_question(session_id: str, data: MessageCreate):
 
     except Exception as e:
         logger.error(f"AI processing error: {str(e)}")
-        error_msg = MessageModel(role="assistant", text=f"Sorry, I encountered an error processing your request. Please try again.")
+        error_msg = MessageModel(role="assistant", text="Sorry, I encountered an error processing your request. Please try again.")
         await db.sessions.update_one(
             {"id": session_id},
             {
