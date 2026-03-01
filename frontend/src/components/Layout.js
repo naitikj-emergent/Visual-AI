@@ -102,7 +102,7 @@ export default function Layout() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] h-screen overflow-hidden" data-testid="app-layout">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex flex-col border-r bg-muted/30" data-testid="desktop-sidebar">
+      <aside className="hidden md:flex flex-col border-r bg-[hsl(var(--sidebar-bg))]" data-testid="desktop-sidebar">
         {sidebarContent}
       </aside>
 
@@ -117,17 +117,26 @@ export default function Layout() {
       {/* Main content */}
       <main className="flex flex-col h-full overflow-hidden" data-testid="main-content">
         {/* Mobile header */}
-        <div className="flex md:hidden items-center gap-3 p-3 border-b bg-background/80 backdrop-blur-sm">
+        <div className="flex md:hidden items-center gap-3 px-3 py-2.5 border-b bg-background/90 backdrop-blur-md">
           <Button
             variant="ghost"
             size="icon"
+            className="h-9 w-9 rounded-xl"
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
             data-testid="mobile-menu-btn"
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="font-semibold text-sm tracking-tight">VisualAI</span>
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-6 rounded-md bg-primary flex items-center justify-center">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </div>
+            <span className="font-bold text-sm tracking-tight" style={{ fontFamily: 'Manrope, sans-serif' }}>Visual<span className="text-primary">AI</span></span>
+          </div>
         </div>
 
         {activeSession ? (
