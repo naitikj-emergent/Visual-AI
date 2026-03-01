@@ -232,7 +232,108 @@ class VisualAITester:
         except Exception as e:
             return self.log_test("Ask With Image", False, f"Exception: {str(e)}")
     
-    def test_delete_session(self):
+    def test_get_subjects(self):
+        """Test GET /api/subjects"""
+        try:
+            response = requests.get(f"{self.base_url}/subjects", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                is_list = isinstance(data, list)
+                has_ten_subjects = len(data) == 10 if is_list else False
+                has_required_fields = all(
+                    "id" in subject and "name" in subject and "desc" in subject 
+                    for subject in data
+                ) if is_list else False
+                
+                return self.log_test(
+                    "Get Subjects",
+                    is_list and has_ten_subjects and has_required_fields,
+                    f"Found {len(data) if is_list else 0} subjects"
+                )
+            else:
+                return self.log_test("Get Subjects", False, f"Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Get Subjects", False, f"Exception: {str(e)}")
+    
+    def test_create_session_with_subject(self):
+        """Test POST /api/sessions with subject field"""
+        try:
+            payload = {"title": "DSA Test Session", "subject": "dsa"}
+            response = requests.post(f"{self.base_url}/sessions", json=payload, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                self.session_id = data.get("id")  # Update for later tests
+                has_required_fields = all(field in data for field in ["id", "title", "subject"])
+                correct_subject = data.get("subject") == "dsa"
+                return self.log_test(
+                    "Create Session with Subject",
+                    has_required_fields and correct_subject,
+                    f"Session ID: {self.session_id}, Subject: {data.get('subject')}"
+                )
+            else:
+                return self.log_test("Create Session with Subject", False, f"Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Create Session with Subject", False, f"Exception: {str(e)}")
+    
+    def test_update_subject(self):
+        """Test PATCH /api/sessions/{id}/subject"""
+        if not self.session_id:
+            return self.log_test("Update Subject", False, "No session ID available")
+            
+        try:
+            payload = {"subject": "mathematics"}
+            response = requests.patch(
+                f"{self.base_url}/sessions/{self.session_id}/subject", 
+                json=payload, 
+                timeout=10
+            )
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                status_ok = data.get("status") == "updated"
+                correct_subject = data.get("subject") == "mathematics"
+                return self.log_test(
+                    "Update Subject",
+                    status_ok and correct_subject,
+                    f"Status: {data.get('status')}, Subject: {data.get('subject')}"
+                )
+            else:
+                return self.log_test("Update Subject", False, f"Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("Update Subject", False, f"Exception: {str(e)}")
+    
+    def test_list_sessions_with_subject(self):
+        """Test GET /api/sessions includes subject field"""
+        try:
+            response = requests.get(f"{self.base_url}/sessions", timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                is_list = isinstance(data, list)
+                has_sessions = len(data) > 0 if is_list else False
+                has_subject_field = all(
+                    "subject" in session for session in data
+                ) if is_list and has_sessions else True  # True if no sessions to check
+                
+                return self.log_test(
+                    "List Sessions with Subject",
+                    is_list and has_subject_field,
+                    f"Found {len(data) if is_list else 0} sessions, all have subject field"
+                )
+            else:
+                return self.log_test("List Sessions with Subject", False, f"Status: {response.status_code}")
+                
+        except Exception as e:
+            return self.log_test("List Sessions with Subject", False, f"Exception: {str(e)}")
         """Test DELETE /api/sessions/{id}"""
         if not self.session_id:
             return self.log_test("Delete Session", False, "No session ID available")
