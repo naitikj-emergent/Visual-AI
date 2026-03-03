@@ -1,39 +1,78 @@
-# VisualAI – DSA & DBMS AI Tutor
+# VisualAI - Product Requirements Document
 
-## Original Problem Statement
-Build an AI-powered web app for DSA and DBMS tutoring. Users can ask text questions or upload images (code screenshots, diagrams, flowcharts). Every response follows a mandatory 8-section structured format.
+## Overview
+VisualAI is an intelligent web-based AI tutor that allows users to upload images and ask questions about them in natural language. It uses GPT-4o to generate structured academic responses.
+
+## Tech Stack
+- **Frontend**: React, Tailwind CSS, Shadcn/UI
+- **Backend**: FastAPI (Python)
+- **Database**: MongoDB
+- **AI**: OpenAI GPT-4o via emergentintegrations (Emergent LLM Key)
+- **Auth**: JWT (python-jose + passlib/bcrypt)
 
 ## Architecture
-- **Frontend**: React + Tailwind CSS + Shadcn UI
-- **Backend**: FastAPI (Python) + MongoDB
-- **AI**: OpenAI GPT-4o Vision via emergentintegrations + Emergent LLM Key
+```
+/app/
+├── backend/
+│   ├── .env (MONGO_URL, DB_NAME, EMERGENT_LLM_KEY, JWT_SECRET_KEY, JWT_ALGORITHM, JWT_EXPIRY_HOURS)
+│   ├── requirements.txt
+│   ├── server.py
+│   └── tests/test_auth.py
+└── frontend/
+    ├── .env (REACT_APP_BACKEND_URL)
+    ├── src/
+    │   ├── App.js (routing, auth guards)
+    │   ├── App.css
+    │   ├── index.css
+    │   ├── contexts/AuthContext.js (auth state, token management)
+    │   ├── lib/api.js (centralized axios with auth interceptor)
+    │   └── components/
+    │       ├── AuthPage.js (login/register)
+    │       ├── ChatInterface.js
+    │       ├── EmptyState.js
+    │       ├── ImageLightbox.js
+    │       ├── ImageUpload.js
+    │       ├── Layout.js
+    │       ├── MessageBubble.js
+    │       ├── Sidebar.js
+    │       ├── SubjectPicker.js
+    │       └── ui/ (Shadcn components)
+```
 
-## Scope Limitation
-- ONLY DSA (Data Structures & Algorithms) and DBMS (Database Management Systems)
-- All other subjects are rejected by the AI
+## DB Collections
+- **users**: `{id, email, password_hash, created_at}`
+- **sessions**: `{id, user_id, title, subject, image_base64, image_mime, messages: [{id, role, text, timestamp}], created_at, updated_at}`
 
-## Mandatory Response Format (8 Sections)
-1. Subject Identification (DSA or DBMS)
-2. Beginner-Friendly Explanation
-3. Problem Breakdown (Step-by-Step)
-4. Approach / Logic
-5. Complexity Analysis (Best/Average/Worst)
-6. Code Implementation
-7. Code Explanation
-8. Final Summary
+## API Endpoints
+- `POST /api/auth/register` — Register new user (returns JWT)
+- `POST /api/auth/login` — Login (returns JWT)
+- `GET /api/auth/me` — Get current user (protected)
+- `GET /api/subjects` — List subjects (public)
+- `GET /api/sessions` — List user sessions (protected)
+- `POST /api/sessions` — Create session (protected)
+- `GET /api/sessions/{id}` — Get session detail (protected)
+- `DELETE /api/sessions/{id}` — Delete session (protected)
+- `PATCH /api/sessions/{id}/subject` — Update subject (protected)
+- `POST /api/sessions/{id}/image` — Upload image (protected)
+- `POST /api/sessions/{id}/ask` — Ask question (protected)
 
-## What's Been Implemented
-- DSA-specific and DBMS-specific AI system prompts with full 8-section template
-- Subject selection (DSA/DBMS cards + dropdown)
-- Text-only mode (image is optional)
-- Image upload for code/diagram analysis
-- Session management (create, delete, switch subjects)
-- Polished responsive UI with Manrope font
-- Emergent watermark fully hidden
-- No "Powered by" branding text
+## Completed Features (as of Mar 3, 2026)
+- [x] Core AI tutor with image + text Q&A
+- [x] Multi-subject support (DSA active, DBMS active, ML/OS/CN coming soon)
+- [x] Structured 6-section response format
+- [x] Polished, modern UI/UX with Manrope font
+- [x] Session management (create, list, delete)
+- [x] Image upload with inline drop zone near input
+- [x] Subject picker dialog on new chat
+- [x] Responsive layout with mobile sidebar drawer
+- [x] **JWT Authentication** (email + password, register, login, protected routes, user-scoped sessions)
+- [x] Logout with user info display in sidebar
 
-## Next Tasks
-1. Voice-based question input
-2. Export structured answers as PDF
-3. Practice problem generator
-4. Bookmark/save favorite answers
+## Upcoming Tasks (P1)
+- [ ] Confirmation dialog before deleting a chat session
+- [ ] Starter prompts on empty state page (3-4 popular questions)
+
+## Future/Backlog (P2-P3)
+- [ ] Enable "coming soon" subjects (ML, OS, CN)
+- [ ] Export chat conversations as PDF
+- [ ] Drag-and-drop image upload anywhere in chat area
