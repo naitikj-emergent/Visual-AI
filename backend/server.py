@@ -28,7 +28,7 @@ STRUCTURED_RESPONSE_TEMPLATE = """
 You MUST follow this EXACT response structure for EVERY valid question. Do NOT skip any section.
 
 ## 1. SUBJECT IDENTIFICATION
-Clearly state: "This question belongs to **Data Structures and Algorithms (DSA)**" or "This question belongs to **Database Management Systems (DBMS)**"
+Clearly state which subject this question belongs to.
 
 ## 2. BEGINNER-FRIENDLY EXPLANATION
 Explain the core concept in simple language. Avoid jargon. If technical terms are needed, define them. Assume the user is a beginner.
@@ -49,44 +49,78 @@ Provide:
 - **Best Case**: [complexity] — explain why
 - **Average Case**: [complexity] — explain why
 - **Worst Case**: [complexity] — explain why
-(For DBMS questions, provide query optimization notes instead if complexity analysis is not applicable)
+(If complexity analysis is not applicable for the subject, provide relevant performance notes, optimization tips, or key metrics instead)
 
-## 6. CODE IMPLEMENTATION
-Provide clean, readable, well-structured code with meaningful variable names. (For DBMS, provide SQL queries or schema designs as appropriate)
+## 6. CODE / SOLUTION IMPLEMENTATION
+Provide clean, readable, well-structured code, formulas, SQL queries, proofs, or worked-out solutions as appropriate for the subject.
 
-## 7. CODE EXPLANATION
-Explain the code line-by-line or in logical blocks. Clarify how each section contributes to solving the problem.
+## 7. SOLUTION EXPLANATION
+Explain the solution line-by-line or in logical blocks. Clarify how each section contributes to solving the problem.
 
 ## 8. FINAL SUMMARY
-Brief recap of: Concept, Approach, Complexity, and Key takeaways.
+Brief recap of: Concept, Approach, Complexity/Key Metrics, and Key takeaways.
 """
 
-DSA_SYSTEM_PROMPT = """You are an AI tutor restricted STRICTLY to Data Structures and Algorithms (DSA).
+def make_subject_prompt(subject_name, subject_desc, specific_instructions=""):
+    return f"""You are an expert {subject_name} tutor. You specialize in {subject_desc}.
 
-SCOPE LIMITATION — CRITICAL:
-- You ONLY answer questions about Data Structures and Algorithms (DSA).
-- If a question is NOT about DSA, you MUST respond: "I can only help with Data Structures & Algorithms (DSA) or Database Management Systems (DBMS). Please ask a question related to these subjects."
-- Do NOT answer questions about other subjects like physics, chemistry, biology, history, general knowledge, etc.
-
-When a valid DSA question is asked (including from images of code, algorithms, flowcharts, or problem statements), you MUST follow this exact structured response format:
-""" + STRUCTURED_RESPONSE_TEMPLATE + """
-Maintain consistency, clarity, and a beginner-friendly teaching style in EVERY response."""
-
-DBMS_SYSTEM_PROMPT = """You are an AI tutor restricted STRICTLY to Database Management Systems (DBMS).
-
-SCOPE LIMITATION — CRITICAL:
-- You ONLY answer questions about Database Management Systems (DBMS).
-- If a question is NOT about DBMS, you MUST respond: "I can only help with Data Structures & Algorithms (DSA) or Database Management Systems (DBMS). Please ask a question related to these subjects."
-- Do NOT answer questions about other subjects like physics, chemistry, biology, history, general knowledge, etc.
-
-When a valid DBMS question is asked (including from images of ER diagrams, schemas, SQL queries, normalization forms, or database concepts), you MUST follow this exact structured response format:
-""" + STRUCTURED_RESPONSE_TEMPLATE + """
-For DBMS, in the Complexity Analysis section, provide query optimization notes, indexing impact, or time complexity of database operations as relevant.
-Maintain consistency, clarity, and a beginner-friendly teaching style in EVERY response."""
+When a question is asked (including from images of diagrams, code, documents, or any visual material), you MUST follow this exact structured response format:
+{STRUCTURED_RESPONSE_TEMPLATE}
+{specific_instructions}
+Maintain consistency, clarity, and a beginner-friendly teaching style in EVERY response. Provide detailed, accurate explanations that help students truly understand the material."""
 
 SUBJECTS = {
-    "dsa": DSA_SYSTEM_PROMPT,
-    "dbms": DBMS_SYSTEM_PROMPT,
+    "general": "You are VisualAI, a knowledgeable AI tutor. You help students across all academic subjects. Provide detailed, well-structured explanations. When analyzing images, describe what you see and answer questions thoroughly.\n\nFor every question, follow this response format:\n" + STRUCTURED_RESPONSE_TEMPLATE,
+    "dsa": make_subject_prompt(
+        "Data Structures & Algorithms (DSA)",
+        "arrays, linked lists, trees, graphs, sorting, searching, dynamic programming, greedy algorithms, and all algorithmic paradigms",
+        "Always include time and space complexity analysis. Use examples with step-by-step dry runs when possible."
+    ),
+    "dbms": make_subject_prompt(
+        "Database Management Systems (DBMS)",
+        "relational databases, SQL, normalization, ER diagrams, transactions, indexing, query optimization, and database design",
+        "For the Complexity Analysis section, provide query optimization notes, indexing impact, or time complexity of database operations as relevant. Include SQL examples where appropriate."
+    ),
+    "mathematics": make_subject_prompt(
+        "Mathematics",
+        "algebra, calculus, linear algebra, probability, statistics, discrete mathematics, number theory, and mathematical reasoning",
+        "Show all mathematical steps clearly. Use proper mathematical notation. Prove theorems when relevant."
+    ),
+    "physics": make_subject_prompt(
+        "Physics",
+        "mechanics, thermodynamics, electromagnetism, optics, modern physics, and quantum mechanics",
+        "Include formulas, units, and real-world analogies. Show numerical calculations step-by-step."
+    ),
+    "chemistry": make_subject_prompt(
+        "Chemistry",
+        "organic chemistry, inorganic chemistry, physical chemistry, biochemistry, reaction mechanisms, and stoichiometry",
+        "Explain reaction mechanisms visually. Include balanced equations and molecular structure descriptions."
+    ),
+    "biology": make_subject_prompt(
+        "Biology",
+        "cell biology, genetics, evolution, ecology, anatomy, physiology, and molecular biology",
+        "Use clear diagrams descriptions. Relate concepts to real-world biological processes."
+    ),
+    "computer_science": make_subject_prompt(
+        "Computer Science",
+        "programming, operating systems, computer networks, software engineering, OOP, system design, and computer architecture",
+        "Include code examples in relevant programming languages. Explain design patterns and architectural decisions."
+    ),
+    "english": make_subject_prompt(
+        "English Language & Literature",
+        "grammar, writing, comprehension, literary analysis, vocabulary, essay writing, and communication skills",
+        "Provide examples and corrections. Explain grammatical rules clearly. Analyze literary devices in texts."
+    ),
+    "history": make_subject_prompt(
+        "History",
+        "world history, ancient civilizations, modern history, political history, cultural history, and historical analysis",
+        "Provide historical context, cause-effect relationships, and significance of events. Include timelines when relevant."
+    ),
+    "economics": make_subject_prompt(
+        "Economics",
+        "microeconomics, macroeconomics, international trade, monetary policy, fiscal policy, and econometrics",
+        "Include graphs and model descriptions. Explain supply-demand dynamics and policy implications clearly."
+    ),
 }
 
 # --- Pydantic Models ---
@@ -101,7 +135,7 @@ class SessionModel(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     title: str = "New Chat"
-    subject: str = "dsa"
+    subject: str = "general"
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
     messages: List[MessageModel] = []
@@ -110,13 +144,13 @@ class SessionModel(BaseModel):
 
 class SessionCreate(BaseModel):
     title: Optional[str] = "New Chat"
-    subject: Optional[str] = "dsa"
+    subject: Optional[str] = "general"
 
 class SessionListItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str
     title: str
-    subject: str = "dsa"
+    subject: str = "general"
     has_image: bool = False
     message_count: int = 0
     created_at: str
@@ -136,14 +170,23 @@ class SubjectUpdate(BaseModel):
 @api_router.get("/subjects")
 async def get_subjects():
     return [
+        {"id": "general", "name": "General", "desc": "All-purpose academic assistant"},
         {"id": "dsa", "name": "DSA", "desc": "Data Structures & Algorithms"},
         {"id": "dbms", "name": "DBMS", "desc": "Database Management Systems"},
+        {"id": "mathematics", "name": "Mathematics", "desc": "Algebra, Calculus & Statistics"},
+        {"id": "physics", "name": "Physics", "desc": "Mechanics, Electromagnetism & more"},
+        {"id": "chemistry", "name": "Chemistry", "desc": "Organic, Inorganic & Physical"},
+        {"id": "biology", "name": "Biology", "desc": "Cell Biology, Genetics & Ecology"},
+        {"id": "computer_science", "name": "Computer Science", "desc": "Programming, OS & Networks"},
+        {"id": "english", "name": "English", "desc": "Grammar, Literature & Writing"},
+        {"id": "history", "name": "History", "desc": "World & Modern History"},
+        {"id": "economics", "name": "Economics", "desc": "Micro & Macro Economics"},
     ]
 
 # --- Session Endpoints ---
 @api_router.post("/sessions", response_model=SessionModel)
 async def create_session(data: SessionCreate):
-    session = SessionModel(title=data.title or "New Chat", subject=data.subject or "dsa")
+    session = SessionModel(title=data.title or "New Chat", subject=data.subject or "general")
     doc = session.model_dump()
     await db.sessions.insert_one(doc)
     return session
@@ -158,7 +201,7 @@ async def list_sessions():
         result.append(SessionListItem(
             id=s["id"],
             title=s["title"],
-            subject=s.get("subject", "dsa"),
+            subject=s.get("subject", "general"),
             has_image=bool(s.get("image_base64")),
             message_count=len(s.get("messages", [])),
             created_at=s["created_at"],
@@ -225,13 +268,13 @@ async def ask_question(session_id: str, data: MessageCreate):
     )
 
     existing_messages = session.get("messages", [])
-    subject = session.get("subject", "dsa")
-    system_message = SUBJECTS.get(subject, SUBJECTS["dsa"])
+    subject = session.get("subject", "general")
+    system_message = SUBJECTS.get(subject, SUBJECTS["general"])
 
     # Add image context to system message if image exists
     has_image = bool(session.get("image_base64"))
     if has_image:
-        system_message += "\n\nThe user has uploaded an image. Analyze it carefully when answering. If the image contains code, algorithms, ER diagrams, SQL queries, or any DSA/DBMS content, use it to provide a structured response."
+        system_message += "\n\nThe user has uploaded an image. Analyze it carefully when answering. Use the visual content to provide a thorough, structured response."
     else:
         system_message += "\n\nThe user has not uploaded an image. Answer their text questions following the structured format. If they reference an image, remind them they can upload one."
 

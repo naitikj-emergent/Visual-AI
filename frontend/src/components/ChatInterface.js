@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, BookOpen, ChevronDown, Code, Database } from "lucide-react";
+import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, BookOpen, ChevronDown, Code, Database, Calculator, Atom, FlaskConical, Leaf, Monitor, BookText, Landmark, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -18,8 +18,31 @@ import ImageLightbox from "@/components/ImageLightbox";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const SUBJECT_ICONS = {
+  general: BookOpen,
   dsa: Code,
   dbms: Database,
+  mathematics: Calculator,
+  physics: Atom,
+  chemistry: FlaskConical,
+  biology: Leaf,
+  computer_science: Monitor,
+  english: BookText,
+  history: Landmark,
+  economics: TrendingUp,
+};
+
+const SUBJECT_PLACEHOLDERS = {
+  general: "Ask any academic question...",
+  dsa: "e.g. Explain binary search tree insertion...",
+  dbms: "e.g. What is normalization in databases?...",
+  mathematics: "e.g. Solve this integral step by step...",
+  physics: "e.g. Explain Newton's second law...",
+  chemistry: "e.g. What is an SN2 reaction mechanism?...",
+  biology: "e.g. Explain the process of mitosis...",
+  computer_science: "e.g. Explain OOP principles...",
+  english: "e.g. Analyze the theme of this passage...",
+  history: "e.g. What caused World War I?...",
+  economics: "e.g. Explain supply and demand curves...",
 };
 
 export default function ChatInterface({ session, subjects, onRefresh, onUpdateSubject }) {
@@ -40,6 +63,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
 
   useEffect(() => {
     setShowUpload(false);
+    // Auto-focus input for immediate typing
+    setTimeout(() => inputRef.current?.focus(), 300);
   }, [session?.id]);
 
   const handleImageUpload = async (base64, mime) => {
@@ -78,12 +103,12 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
   const hasImage = !!session.image_base64;
   const messages = session.messages || [];
   const imageSrc = hasImage ? `data:${session.image_mime || 'image/jpeg'};base64,${session.image_base64}` : null;
-  const currentSubject = subjects.find(s => s.id === session.subject) || { id: "dsa", name: "DSA" };
+  const currentSubject = subjects.find(s => s.id === session.subject) || { id: "general", name: "General" };
   const SubjectIcon = SUBJECT_ICONS[currentSubject.id] || BookOpen;
 
   return (
     <div className="flex flex-col h-full overflow-hidden" data-testid="chat-interface">
-      {/* Top bar with subject + image info */}
+      {/* Top bar */}
       <div className="border-b bg-background/90 backdrop-blur-sm px-4 py-2 flex items-center gap-3" data-testid="chat-top-bar">
         {/* Subject selector */}
         <DropdownMenu>
@@ -94,7 +119,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
               <ChevronDown className="h-3 w-3 opacity-50" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56" data-testid="subject-dropdown">
+          <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto" data-testid="subject-dropdown">
             {subjects.map((sub) => {
               const Icon = SUBJECT_ICONS[sub.id] || BookOpen;
               return (
@@ -116,11 +141,6 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
             })}
           </DropdownMenuContent>
         </DropdownMenu>
-
-        {/* Scope indicator */}
-        <div className="hidden sm:flex items-center gap-1 text-[10px] text-muted-foreground/60 border rounded-full px-2.5 py-1">
-          <span>DSA & DBMS only</span>
-        </div>
 
         <div className="flex-1" />
 
@@ -197,20 +217,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                 {currentSubject.name} Tutor
               </p>
               <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                {currentSubject.id === "dsa"
-                  ? "Ask about data structures, algorithms, complexity analysis, or upload code/flowcharts for step-by-step explanations."
-                  : "Ask about databases, SQL queries, normalization, ER diagrams, or upload schemas for detailed breakdowns."}
+                Type your question below to begin. You may also attach an image for visual analysis.
               </p>
-              {!hasImage && (
-                <button
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs text-primary/70 hover:text-primary transition-colors"
-                  onClick={() => setShowUpload(true)}
-                  data-testid="prompt-attach-btn"
-                >
-                  <Upload className="h-3 w-3" />
-                  Attach an image (optional)
-                </button>
-              )}
             </div>
           )}
 
@@ -242,7 +250,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
         </div>
       </ScrollArea>
 
-      {/* Input area */}
+      {/* Input area — always enabled for direct typing */}
       <div className="border-t bg-background p-3 md:p-4" data-testid="input-area">
         <form onSubmit={handleAsk} className="max-w-3xl mx-auto" data-testid="ask-form">
           <div className="flex items-center gap-2 rounded-xl border bg-background px-3 transition-all duration-200 input-glow focus-within:border-primary/40">
@@ -258,7 +266,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                     <Upload className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>Attach image</TooltipContent>
+                <TooltipContent>Attach image (optional)</TooltipContent>
               </Tooltip>
             )}
             <input
@@ -266,14 +274,11 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={
-                currentSubject.id === "dsa"
-                  ? "Ask about DSA — e.g. Explain binary search..."
-                  : "Ask about DBMS — e.g. What is normalization?..."
-              }
+              placeholder={SUBJECT_PLACEHOLDERS[currentSubject.id] || "Type your question..."}
               disabled={sending}
               className="flex-1 h-12 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="question-input"
+              autoFocus
             />
             <Button
               type="submit"

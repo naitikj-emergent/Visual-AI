@@ -61,7 +61,7 @@ export default function Layout() {
     }
   }, [activeSessionId, fetchSession]);
 
-  const createSession = async (subject = "dsa") => {
+  const createSession = async (subject = "general") => {
     try {
       const res = await axios.post(`${API}/sessions`, { title: "New Chat", subject });
       setSessions((prev) => [
@@ -115,7 +115,7 @@ export default function Layout() {
         setActiveSessionId(id);
         setMobileOpen(false);
       }}
-      onNewChat={() => createSession("dsa")}
+      onNewChat={() => createSession("general")}
       onDelete={deleteSession}
       loading={loading}
     />
