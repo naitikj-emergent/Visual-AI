@@ -1,16 +1,11 @@
-import { Sparkles, MessageCircleQuestion, BookOpen, Code, Database, Calculator, Atom, FlaskConical, Leaf, Monitor, BookText, Landmark, TrendingUp, Lock } from "lucide-react";
+import { Sparkles, MessageCircleQuestion, BookOpen, Code, Database, Brain, Cpu, Wifi, Lock } from "lucide-react";
 
 const SUBJECT_ICONS = {
   dsa: Code,
   dbms: Database,
-  mathematics: Calculator,
-  physics: Atom,
-  chemistry: FlaskConical,
-  biology: Leaf,
-  computer_science: Monitor,
-  english: BookText,
-  history: Landmark,
-  economics: TrendingUp,
+  ml: Brain,
+  os: Cpu,
+  cn: Wifi,
 };
 
 export default function EmptyState({ onNewChat, subjects }) {
@@ -78,10 +73,10 @@ export default function EmptyState({ onNewChat, subjects }) {
           </div>
         )}
 
-        {/* Coming soon subjects */}
+        {/* Coming soon */}
         {comingSoonSubjects.length > 0 && (
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest">More Subjects Coming Soon</p>
+            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest">Coming Soon</p>
             <div className="flex flex-wrap justify-center gap-2">
               {comingSoonSubjects.map((sub) => {
                 const Icon = SUBJECT_ICONS[sub.id] || BookOpen;

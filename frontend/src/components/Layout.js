@@ -3,6 +3,7 @@ import axios from "axios";
 import Sidebar from "@/components/Sidebar";
 import ChatInterface from "@/components/ChatInterface";
 import EmptyState from "@/components/EmptyState";
+import SubjectPicker from "@/components/SubjectPicker";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
@@ -17,6 +18,7 @@ export default function Layout() {
   const [subjects, setSubjects] = useState([]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -61,7 +63,7 @@ export default function Layout() {
     }
   }, [activeSessionId, fetchSession]);
 
-  const createSession = async (subject = "dsa") => {
+  const createSession = async (subject) => {
     try {
       const res = await axios.post(`${API}/sessions`, { title: "New Chat", subject });
       setSessions((prev) => [
@@ -73,6 +75,21 @@ export default function Layout() {
     } catch (err) {
       toast.error("Failed to create session");
     }
+  };
+
+  // "New Chat" button opens the subject picker
+  const handleNewChat = () => {
+    setPickerOpen(true);
+  };
+
+  // Subject selected from picker — create session
+  const handleSubjectPicked = (subject) => {
+    createSession(subject);
+  };
+
+  // Subject selected from empty state — create session directly
+  const handleEmptyStateNewChat = (subject) => {
+    createSession(subject);
   };
 
   const deleteSession = async (id) => {
@@ -115,7 +132,7 @@ export default function Layout() {
         setActiveSessionId(id);
         setMobileOpen(false);
       }}
-      onNewChat={() => createSession("dsa")}
+      onNewChat={handleNewChat}
       onDelete={deleteSession}
       loading={loading}
     />
@@ -135,6 +152,13 @@ export default function Layout() {
           {sidebarContent}
         </SheetContent>
       </Sheet>
+
+      {/* Subject picker dialog */}
+      <SubjectPicker
+        open={pickerOpen}
+        onClose={setPickerOpen}
+        onSelect={handleSubjectPicked}
+      />
 
       {/* Main content */}
       <main className="flex flex-col h-full overflow-hidden" data-testid="main-content">
@@ -169,7 +193,7 @@ export default function Layout() {
             onUpdateSubject={updateSubject}
           />
         ) : (
-          <EmptyState onNewChat={createSession} subjects={subjects} />
+          <EmptyState onNewChat={handleEmptyStateNewChat} subjects={subjects} />
         )}
       </main>
     </div>

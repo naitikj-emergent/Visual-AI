@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, BookOpen, ChevronDown, Code, Database, Calculator, Atom, FlaskConical, Leaf, Monitor, BookText, Landmark, TrendingUp } from "lucide-react";
+import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, BookOpen, ChevronDown, Code, Database, Calculator, Atom, FlaskConical, Leaf, Monitor, BookText, Landmark, TrendingUp, Brain, Cpu, Wifi } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -21,6 +21,9 @@ const SUBJECT_ICONS = {
   general: BookOpen,
   dsa: Code,
   dbms: Database,
+  ml: Brain,
+  os: Cpu,
+  cn: Wifi,
   mathematics: Calculator,
   physics: Atom,
   chemistry: FlaskConical,
@@ -35,14 +38,9 @@ const SUBJECT_PLACEHOLDERS = {
   general: "Ask any academic question...",
   dsa: "e.g. Explain binary search tree insertion...",
   dbms: "e.g. What is normalization in databases?...",
-  mathematics: "e.g. Solve this integral step by step...",
-  physics: "e.g. Explain Newton's second law...",
-  chemistry: "e.g. What is an SN2 reaction mechanism?...",
-  biology: "e.g. Explain the process of mitosis...",
-  computer_science: "e.g. Explain OOP principles...",
-  english: "e.g. Analyze the theme of this passage...",
-  history: "e.g. What caused World War I?...",
-  economics: "e.g. Explain supply and demand curves...",
+  ml: "e.g. Explain gradient descent...",
+  os: "e.g. What is a deadlock?...",
+  cn: "e.g. Explain TCP/IP model...",
 };
 
 export default function ChatInterface({ session, subjects, onRefresh, onUpdateSubject }) {

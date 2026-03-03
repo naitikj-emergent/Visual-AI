@@ -26,14 +26,9 @@ const SUBJECT_SHORT = {
   general: "",
   dsa: "DSA",
   dbms: "DBMS",
-  mathematics: "Math",
-  physics: "Phys",
-  chemistry: "Chem",
-  biology: "Bio",
-  computer_science: "CS",
-  english: "Eng",
-  history: "Hist",
-  economics: "Econ",
+  ml: "ML",
+  os: "OS",
+  cn: "CN",
 };
 
 export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat, onDelete, loading }) {

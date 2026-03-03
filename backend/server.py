@@ -172,14 +172,9 @@ async def get_subjects():
     return [
         {"id": "dsa", "name": "DSA", "desc": "Data Structures & Algorithms", "active": True},
         {"id": "dbms", "name": "DBMS", "desc": "Database Management Systems", "active": True},
-        {"id": "mathematics", "name": "Mathematics", "desc": "Algebra, Calculus & Statistics", "active": False},
-        {"id": "physics", "name": "Physics", "desc": "Mechanics & Electromagnetism", "active": False},
-        {"id": "chemistry", "name": "Chemistry", "desc": "Organic, Inorganic & Physical", "active": False},
-        {"id": "biology", "name": "Biology", "desc": "Cell Biology, Genetics & Ecology", "active": False},
-        {"id": "computer_science", "name": "Computer Science", "desc": "Programming, OS & Networks", "active": False},
-        {"id": "english", "name": "English", "desc": "Grammar, Literature & Writing", "active": False},
-        {"id": "history", "name": "History", "desc": "World & Modern History", "active": False},
-        {"id": "economics", "name": "Economics", "desc": "Micro & Macro Economics", "active": False},
+        {"id": "ml", "name": "Machine Learning", "desc": "ML, Deep Learning & AI", "active": False},
+        {"id": "os", "name": "Operating Systems", "desc": "Processes, Memory & Scheduling", "active": False},
+        {"id": "cn", "name": "Computer Networks", "desc": "Protocols, Layers & Security", "active": False},
     ]
 
 # --- Session Endpoints ---
