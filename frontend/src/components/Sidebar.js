@@ -1,13 +1,7 @@
 import { Plus, MessageSquare, Trash2, ImageIcon, Clock, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 function formatRelativeTime(dateStr) {
@@ -71,7 +65,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
           <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-widest">History</p>
         </div>
       </div>
-      <ScrollArea className="flex-1 px-2">
+      <div className="flex-1 overflow-y-auto px-2">
         <div className="space-y-0.5 p-2" data-testid="session-list">
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
@@ -93,7 +87,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
               <div
                 key={session.id}
                 className={cn(
-                  "group flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer session-item",
+                  "px-3 py-2.5 rounded-xl cursor-pointer session-item",
                   activeSessionId === session.id
                     ? "session-item-active"
                     : "hover:bg-accent/60"
@@ -101,57 +95,52 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
                 onClick={() => onSelect(session.id)}
                 data-testid={`session-item-${session.id}`}
               >
-                <div className={cn(
-                  "h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
-                  activeSessionId === session.id ? "bg-primary/10" : "bg-muted"
-                )}>
-                  {session.has_image ? (
-                    <ImageIcon className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
-                  ) : session.subject && session.subject !== "dsa" ? (
-                    <GraduationCap className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
-                  ) : (
-                    <MessageSquare className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <div className={cn(
+                    "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
+                    activeSessionId === session.id ? "bg-primary/10" : "bg-muted"
+                  )}>
+                    {session.has_image ? (
+                      <ImageIcon className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
+                    ) : session.subject === "dbms" ? (
+                      <GraduationCap className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
+                    ) : (
+                      <MessageSquare className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
+                    )}
+                  </div>
                   <p className={cn(
-                    "text-[13px] font-medium truncate leading-tight",
+                    "text-[13px] font-medium truncate flex-1 min-w-0",
                     activeSessionId === session.id ? "text-primary" : "text-foreground/80"
                   )}>{session.title}</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    {session.subject && SUBJECT_SHORT[session.subject] && (
-                      <span className="text-[9px] font-semibold uppercase bg-primary/8 text-primary/70 px-1.5 py-0.5 rounded">
-                        {SUBJECT_SHORT[session.subject]}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-muted-foreground/60 truncate">
-                      {session.message_count > 0 && `${session.message_count} msgs`}
-                      {session.message_count > 0 && session.updated_at && " · "}
-                      {session.updated_at && formatRelativeTime(session.updated_at)}
-                    </span>
-                  </div>
+                  <button
+                    className="h-6 w-6 flex items-center justify-center rounded-md bg-transparent hover:bg-red-100 text-muted-foreground/50 hover:text-red-500 transition-colors shrink-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDelete(session.id);
+                    }}
+                    aria-label="Delete session"
+                    data-testid={`delete-session-${session.id}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-destructive/10 hover:text-destructive transition-all duration-200"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(session.id);
-                      }}
-                      aria-label="Delete session"
-                      data-testid={`delete-session-${session.id}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">Delete</TooltipContent>
-                </Tooltip>
+                <div className="flex items-center gap-1 mt-0.5 ml-9">
+                  {session.subject && SUBJECT_SHORT[session.subject] && (
+                    <span className="text-[9px] font-semibold uppercase bg-primary/8 text-primary/70 px-1.5 py-0.5 rounded">
+                      {SUBJECT_SHORT[session.subject]}
+                    </span>
+                  )}
+                  <span className="text-[10px] text-muted-foreground/60 truncate">
+                    {session.message_count > 0 && `${session.message_count} msgs`}
+                    {session.message_count > 0 && session.updated_at && " · "}
+                    {session.updated_at && formatRelativeTime(session.updated_at)}
+                  </span>
+                </div>
               </div>
             ))
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }
