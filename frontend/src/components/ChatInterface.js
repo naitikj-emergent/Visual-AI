@@ -30,6 +30,7 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export default function ChatInterface({ session, subjects, onRefresh, onUpdateSubject }) {
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
+  const [pendingMsg, setPendingMsg] = useState(null); // optimistic user message
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   // Staged image: preview near input, not yet shown in chat
@@ -46,6 +47,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
 
   useEffect(() => {
     setStagedImage(null);
+    setPendingMsg(null);
     setTimeout(() => inputRef.current?.focus(), 300);
   }, [session?.id]);
 
@@ -102,24 +104,27 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     e.preventDefault();
     if (!question.trim() || sending) return;
     const q = question.trim();
-    // Clear staged image so it moves to chat after refresh
+    setQuestion("");
     setStagedImage(null);
+    // Show user message in chat immediately
+    setPendingMsg({ id: "pending-" + Date.now(), role: "user", text: q });
     setSending(true);
     try {
       await apiClient.post(`/sessions/${session.id}/ask`, { text: q });
-      // Only clear input after successful response
-      setQuestion("");
       await onRefresh();
     } catch (err) {
       toast.error(err.response?.data?.detail || "Failed to get response");
     } finally {
+      setPendingMsg(null);
       setSending(false);
       inputRef.current?.focus();
     }
   };
 
   const hasImage = !!session.image_base64;
-  const messages = session.messages || [];
+  const serverMessages = session.messages || [];
+  // Combine server messages with the optimistic pending user message
+  const messages = pendingMsg ? [...serverMessages, pendingMsg] : serverMessages;
   const imageSrc = hasImage ? `data:${session.image_mime || 'image/jpeg'};base64,${session.image_base64}` : null;
   // Show image in chat only after a message has been sent (no staged preview)
   const showImageInChat = hasImage && !stagedImage && messages.length > 0;
@@ -218,7 +223,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                 );
               })}
               {sending && (
-                <div className="flex items-start gap-3 animate-fade-in-up" data-testid="typing-indicator">
+                <div className="flex items-start gap-3 animate-fade-in-up pt-4" data-testid="typing-indicator">
                   <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 ring-1 ring-primary/5">
                     <SubjectIcon className="h-4 w-4 text-primary" />
                   </div>
