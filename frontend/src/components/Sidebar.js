@@ -29,16 +29,8 @@ function formatRelativeTime(dateStr) {
 }
 
 const SUBJECT_SHORT = {
-  general: "",
   dsa: "DSA",
-  mathematics: "Math",
-  physics: "Phys",
-  chemistry: "Chem",
-  biology: "Bio",
-  computer_science: "CS",
-  english: "Eng",
-  history: "Hist",
-  economics: "Econ",
+  dbms: "DBMS",
 };
 
 export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat, onDelete, loading }) {
@@ -57,7 +49,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
             <h1 className="font-bold text-base tracking-tight leading-none" style={{ fontFamily: 'Manrope, sans-serif' }} data-testid="app-title">
               Visual<span className="text-primary">AI</span>
             </h1>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Image Intelligence</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">DSA & DBMS Tutor</p>
           </div>
         </div>
         <Button
@@ -115,7 +107,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
                 )}>
                   {session.has_image ? (
                     <ImageIcon className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
-                  ) : session.subject && session.subject !== "general" ? (
+                  ) : session.subject && session.subject !== "dsa" ? (
                     <GraduationCap className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />
                   ) : (
                     <MessageSquare className={cn("h-3.5 w-3.5", activeSessionId === session.id ? "text-primary" : "text-muted-foreground/60")} />

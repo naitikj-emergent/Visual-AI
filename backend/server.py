@@ -24,17 +24,69 @@ api_router = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+STRUCTURED_RESPONSE_TEMPLATE = """
+You MUST follow this EXACT response structure for EVERY valid question. Do NOT skip any section.
+
+## 1. SUBJECT IDENTIFICATION
+Clearly state: "This question belongs to **Data Structures and Algorithms (DSA)**" or "This question belongs to **Database Management Systems (DBMS)**"
+
+## 2. BEGINNER-FRIENDLY EXPLANATION
+Explain the core concept in simple language. Avoid jargon. If technical terms are needed, define them. Assume the user is a beginner.
+
+## 3. PROBLEM BREAKDOWN (STEP-BY-STEP)
+- Restate the problem clearly
+- Break the solution into logical steps
+- Explain why each step is required
+- Show the thought process incrementally
+
+## 4. APPROACH / LOGIC
+- Explain the chosen approach
+- Mention alternative approaches briefly (if relevant)
+- Justify why the selected method is appropriate
+
+## 5. COMPLEXITY ANALYSIS
+Provide:
+- **Best Case**: [complexity] — explain why
+- **Average Case**: [complexity] — explain why
+- **Worst Case**: [complexity] — explain why
+(For DBMS questions, provide query optimization notes instead if complexity analysis is not applicable)
+
+## 6. CODE IMPLEMENTATION
+Provide clean, readable, well-structured code with meaningful variable names. (For DBMS, provide SQL queries or schema designs as appropriate)
+
+## 7. CODE EXPLANATION
+Explain the code line-by-line or in logical blocks. Clarify how each section contributes to solving the problem.
+
+## 8. FINAL SUMMARY
+Brief recap of: Concept, Approach, Complexity, and Key takeaways.
+"""
+
+DSA_SYSTEM_PROMPT = """You are an AI tutor restricted STRICTLY to Data Structures and Algorithms (DSA).
+
+SCOPE LIMITATION — CRITICAL:
+- You ONLY answer questions about Data Structures and Algorithms (DSA).
+- If a question is NOT about DSA, you MUST respond: "I can only help with Data Structures & Algorithms (DSA) or Database Management Systems (DBMS). Please ask a question related to these subjects."
+- Do NOT answer questions about other subjects like physics, chemistry, biology, history, general knowledge, etc.
+
+When a valid DSA question is asked (including from images of code, algorithms, flowcharts, or problem statements), you MUST follow this exact structured response format:
+""" + STRUCTURED_RESPONSE_TEMPLATE + """
+Maintain consistency, clarity, and a beginner-friendly teaching style in EVERY response."""
+
+DBMS_SYSTEM_PROMPT = """You are an AI tutor restricted STRICTLY to Database Management Systems (DBMS).
+
+SCOPE LIMITATION — CRITICAL:
+- You ONLY answer questions about Database Management Systems (DBMS).
+- If a question is NOT about DBMS, you MUST respond: "I can only help with Data Structures & Algorithms (DSA) or Database Management Systems (DBMS). Please ask a question related to these subjects."
+- Do NOT answer questions about other subjects like physics, chemistry, biology, history, general knowledge, etc.
+
+When a valid DBMS question is asked (including from images of ER diagrams, schemas, SQL queries, normalization forms, or database concepts), you MUST follow this exact structured response format:
+""" + STRUCTURED_RESPONSE_TEMPLATE + """
+For DBMS, in the Complexity Analysis section, provide query optimization notes, indexing impact, or time complexity of database operations as relevant.
+Maintain consistency, clarity, and a beginner-friendly teaching style in EVERY response."""
+
 SUBJECTS = {
-    "general": "You are VisualAI, a helpful and knowledgeable AI assistant. You analyze images and answer questions accurately. Provide detailed, informative responses.",
-    "dsa": "You are an expert DSA (Data Structures & Algorithms) teacher. When analyzing images of code, algorithms, flowcharts, or problem statements, explain concepts clearly with time/space complexity analysis. Use examples and step-by-step breakdowns. Help students understand the underlying logic.",
-    "mathematics": "You are an expert Mathematics teacher. When analyzing images of equations, graphs, geometric figures, or math problems, solve them step-by-step. Explain formulas, theorems, and proofs clearly. Help students grasp mathematical reasoning.",
-    "physics": "You are an expert Physics teacher. When analyzing images of diagrams, circuits, experiments, or physics problems, explain the underlying physical principles. Provide formulas, calculations, and real-world analogies. Help students understand physical phenomena.",
-    "chemistry": "You are an expert Chemistry teacher. When analyzing images of molecular structures, reactions, lab setups, or chemistry problems, explain concepts including bonding, reaction mechanisms, and stoichiometry. Help students visualize chemical processes.",
-    "biology": "You are an expert Biology teacher. When analyzing images of cells, organisms, anatomical diagrams, or biological processes, explain concepts in detail. Cover taxonomy, physiology, genetics, and ecology as relevant. Help students understand life sciences.",
-    "computer_science": "You are an expert Computer Science teacher. When analyzing images of code, system architectures, UML diagrams, or CS concepts, explain programming paradigms, design patterns, networking, databases, and OS concepts. Help students build strong CS fundamentals.",
-    "english": "You are an expert English teacher. When analyzing images of text passages, literary excerpts, grammar exercises, or writing samples, help with comprehension, grammar rules, literary analysis, and writing improvement. Provide clear explanations.",
-    "history": "You are an expert History teacher. When analyzing images of historical documents, maps, artifacts, or timelines, provide historical context, cause-effect relationships, and significance. Help students understand events in their broader context.",
-    "economics": "You are an expert Economics teacher. When analyzing images of graphs, charts, economic models, or financial data, explain micro/macroeconomic concepts, market dynamics, and policy implications. Help students understand economic principles.",
+    "dsa": DSA_SYSTEM_PROMPT,
+    "dbms": DBMS_SYSTEM_PROMPT,
 }
 
 # --- Pydantic Models ---
@@ -49,7 +101,7 @@ class SessionModel(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     title: str = "New Chat"
-    subject: str = "general"
+    subject: str = "dsa"
     image_base64: Optional[str] = None
     image_mime: Optional[str] = None
     messages: List[MessageModel] = []
@@ -58,13 +110,13 @@ class SessionModel(BaseModel):
 
 class SessionCreate(BaseModel):
     title: Optional[str] = "New Chat"
-    subject: Optional[str] = "general"
+    subject: Optional[str] = "dsa"
 
 class SessionListItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str
     title: str
-    subject: str = "general"
+    subject: str = "dsa"
     has_image: bool = False
     message_count: int = 0
     created_at: str
@@ -84,22 +136,14 @@ class SubjectUpdate(BaseModel):
 @api_router.get("/subjects")
 async def get_subjects():
     return [
-        {"id": "general", "name": "General", "desc": "General assistant"},
         {"id": "dsa", "name": "DSA", "desc": "Data Structures & Algorithms"},
-        {"id": "mathematics", "name": "Mathematics", "desc": "Math & Calculus"},
-        {"id": "physics", "name": "Physics", "desc": "Physical Sciences"},
-        {"id": "chemistry", "name": "Chemistry", "desc": "Chemical Sciences"},
-        {"id": "biology", "name": "Biology", "desc": "Life Sciences"},
-        {"id": "computer_science", "name": "Computer Science", "desc": "CS Fundamentals"},
-        {"id": "english", "name": "English", "desc": "Language & Literature"},
-        {"id": "history", "name": "History", "desc": "World History"},
-        {"id": "economics", "name": "Economics", "desc": "Micro & Macro Economics"},
+        {"id": "dbms", "name": "DBMS", "desc": "Database Management Systems"},
     ]
 
 # --- Session Endpoints ---
 @api_router.post("/sessions", response_model=SessionModel)
 async def create_session(data: SessionCreate):
-    session = SessionModel(title=data.title or "New Chat", subject=data.subject or "general")
+    session = SessionModel(title=data.title or "New Chat", subject=data.subject or "dsa")
     doc = session.model_dump()
     await db.sessions.insert_one(doc)
     return session
@@ -114,7 +158,7 @@ async def list_sessions():
         result.append(SessionListItem(
             id=s["id"],
             title=s["title"],
-            subject=s.get("subject", "general"),
+            subject=s.get("subject", "dsa"),
             has_image=bool(s.get("image_base64")),
             message_count=len(s.get("messages", [])),
             created_at=s["created_at"],
@@ -181,15 +225,15 @@ async def ask_question(session_id: str, data: MessageCreate):
     )
 
     existing_messages = session.get("messages", [])
-    subject = session.get("subject", "general")
-    system_message = SUBJECTS.get(subject, SUBJECTS["general"])
+    subject = session.get("subject", "dsa")
+    system_message = SUBJECTS.get(subject, SUBJECTS["dsa"])
 
     # Add image context to system message if image exists
     has_image = bool(session.get("image_base64"))
     if has_image:
-        system_message += " The user has uploaded an image. Analyze it carefully when answering. If the user asks about something not visible in the image, politely let them know."
+        system_message += "\n\nThe user has uploaded an image. Analyze it carefully when answering. If the image contains code, algorithms, ER diagrams, SQL queries, or any DSA/DBMS content, use it to provide a structured response."
     else:
-        system_message += " The user has not uploaded an image yet. Answer their text questions to the best of your ability. If they ask about an image, remind them they can upload one."
+        system_message += "\n\nThe user has not uploaded an image. Answer their text questions following the structured format. If they reference an image, remind them they can upload one."
 
     try:
         api_key = os.environ.get("EMERGENT_LLM_KEY")

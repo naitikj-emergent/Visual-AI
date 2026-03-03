@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, GraduationCap, ChevronDown } from "lucide-react";
+import { Send, Loader2, ImageIcon, ZoomIn, RefreshCw, Upload, BookOpen, ChevronDown, Code, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -16,6 +16,11 @@ import MessageBubble from "@/components/MessageBubble";
 import ImageLightbox from "@/components/ImageLightbox";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const SUBJECT_ICONS = {
+  dsa: Code,
+  dbms: Database,
+};
 
 export default function ChatInterface({ session, subjects, onRefresh, onUpdateSubject }) {
   const [question, setQuestion] = useState("");
@@ -73,7 +78,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
   const hasImage = !!session.image_base64;
   const messages = session.messages || [];
   const imageSrc = hasImage ? `data:${session.image_mime || 'image/jpeg'};base64,${session.image_base64}` : null;
-  const currentSubject = subjects.find(s => s.id === session.subject) || { id: "general", name: "General" };
+  const currentSubject = subjects.find(s => s.id === session.subject) || { id: "dsa", name: "DSA" };
+  const SubjectIcon = SUBJECT_ICONS[currentSubject.id] || BookOpen;
 
   return (
     <div className="flex flex-col h-full overflow-hidden" data-testid="chat-interface">
@@ -82,28 +88,39 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
         {/* Subject selector */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-lg text-xs font-medium" data-testid="subject-selector-btn">
-              <GraduationCap className="h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-lg text-xs font-semibold" data-testid="subject-selector-btn">
+              <SubjectIcon className="h-3.5 w-3.5" />
               {currentSubject.name}
               <ChevronDown className="h-3 w-3 opacity-50" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52" data-testid="subject-dropdown">
-            {subjects.map((sub) => (
-              <DropdownMenuItem
-                key={sub.id}
-                onClick={() => onUpdateSubject(session.id, sub.id)}
-                className={session.subject === sub.id ? "bg-accent font-medium" : ""}
-                data-testid={`subject-option-${sub.id}`}
-              >
-                <div>
-                  <p className="text-sm font-medium">{sub.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{sub.desc}</p>
-                </div>
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent align="start" className="w-56" data-testid="subject-dropdown">
+            {subjects.map((sub) => {
+              const Icon = SUBJECT_ICONS[sub.id] || BookOpen;
+              return (
+                <DropdownMenuItem
+                  key={sub.id}
+                  onClick={() => onUpdateSubject(session.id, sub.id)}
+                  className={session.subject === sub.id ? "bg-primary/5 font-medium" : ""}
+                  data-testid={`subject-option-${sub.id}`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium">{sub.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{sub.desc}</p>
+                    </div>
+                  </div>
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* Scope indicator */}
+        <div className="hidden sm:flex items-center gap-1 text-[10px] text-muted-foreground/60 border rounded-full px-2.5 py-1">
+          <span>DSA & DBMS only</span>
+        </div>
 
         <div className="flex-1" />
 
@@ -153,7 +170,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
       {/* Chat area */}
       <ScrollArea className="flex-1">
         <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-5">
-          {/* Upload area (shown when user wants to attach/replace image) */}
+          {/* Upload area */}
           {showUpload && (
             <div className="animate-fade-in-up space-y-2" data-testid="image-section">
               <div className="flex items-center justify-between">
@@ -173,19 +190,27 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
           {/* Welcome prompt when no messages */}
           {messages.length === 0 && !showUpload && (
             <div className="text-center py-12 animate-fade-in-up" data-testid="ask-prompt">
-              <div className="mx-auto w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
-                <GraduationCap className="h-6 w-6 text-primary" />
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                <SubjectIcon className="h-7 w-7 text-primary" />
               </div>
-              <p className="text-sm font-medium text-foreground/70 mb-1">
-                {currentSubject.id !== "general"
-                  ? `${currentSubject.name} mode active`
-                  : "Ready to help"}
+              <p className="text-base font-semibold text-foreground mb-1">
+                {currentSubject.name} Tutor
               </p>
-              <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                {hasImage
-                  ? "Image attached. Ask me anything about it."
-                  : "Type a question below, or attach an image to analyze."}
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                {currentSubject.id === "dsa"
+                  ? "Ask about data structures, algorithms, complexity analysis, or upload code/flowcharts for step-by-step explanations."
+                  : "Ask about databases, SQL queries, normalization, ER diagrams, or upload schemas for detailed breakdowns."}
               </p>
+              {!hasImage && (
+                <button
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs text-primary/70 hover:text-primary transition-colors"
+                  onClick={() => setShowUpload(true)}
+                  data-testid="prompt-attach-btn"
+                >
+                  <Upload className="h-3 w-3" />
+                  Attach an image (optional)
+                </button>
+              )}
             </div>
           )}
 
@@ -200,7 +225,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
               {sending && (
                 <div className="flex items-start gap-3 animate-fade-in-up" data-testid="typing-indicator">
                   <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 ring-1 ring-primary/5">
-                    <ImageIcon className="h-4 w-4 text-primary" />
+                    <SubjectIcon className="h-4 w-4 text-primary" />
                   </div>
                   <div className="bg-card rounded-2xl rounded-bl-md px-4 py-3 border border-border/60 shadow-sm">
                     <div className="flex items-center gap-1.5">
@@ -217,7 +242,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
         </div>
       </ScrollArea>
 
-      {/* Input area - always enabled now */}
+      {/* Input area */}
       <div className="border-t bg-background p-3 md:p-4" data-testid="input-area">
         <form onSubmit={handleAsk} className="max-w-3xl mx-auto" data-testid="ask-form">
           <div className="flex items-center gap-2 rounded-xl border bg-background px-3 transition-all duration-200 input-glow focus-within:border-primary/40">
@@ -241,7 +266,11 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={hasImage ? "Ask about the image..." : "Type your question..."}
+              placeholder={
+                currentSubject.id === "dsa"
+                  ? "Ask about DSA — e.g. Explain binary search..."
+                  : "Ask about DBMS — e.g. What is normalization?..."
+              }
               disabled={sending}
               className="flex-1 h-12 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="question-input"
