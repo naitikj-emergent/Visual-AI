@@ -28,7 +28,7 @@ export default function EmptyState({ onNewChat, subjects }) {
         </p>
 
         {/* Subject cards */}
-        <div className="flex justify-center gap-4 mt-10">
+        <div className="flex justify-center gap-6 mt-10">
           {activeSubjects.map((sub) => {
             const Icon = SUBJECT_ICONS[sub.id] || Code;
             return (

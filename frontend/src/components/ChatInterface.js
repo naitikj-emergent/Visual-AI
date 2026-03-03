@@ -102,12 +102,13 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     e.preventDefault();
     if (!question.trim() || sending) return;
     const q = question.trim();
-    setQuestion("");
     // Clear staged image so it moves to chat after refresh
     setStagedImage(null);
     setSending(true);
     try {
       await apiClient.post(`/sessions/${session.id}/ask`, { text: q });
+      // Only clear input after successful response
+      setQuestion("");
       await onRefresh();
     } catch (err) {
       toast.error(err.response?.data?.detail || "Failed to get response");
@@ -196,7 +197,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
 
           {/* Messages */}
           {messages.length > 0 && (
-            <div className="space-y-5" data-testid="messages-container">
+            <div className="space-y-6" data-testid="messages-container">
               {messages.map((msg, idx) => (
                 <div key={msg.id} className="animate-fade-in-up" style={{ animationDelay: `${Math.min(idx * 0.04, 0.32)}s` }}>
                   <MessageBubble message={msg} />
@@ -283,8 +284,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder={stagedImage ? "Ask about this image..." : (SUBJECT_PLACEHOLDERS[currentSubject.id] || "Type your question...")}
-                disabled={sending}
-                className="flex-1 h-12 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex-1 h-12 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
                 data-testid="question-input"
                 autoFocus
               />
