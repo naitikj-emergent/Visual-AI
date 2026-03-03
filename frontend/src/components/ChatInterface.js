@@ -122,19 +122,22 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
           <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto" data-testid="subject-dropdown">
             {subjects.map((sub) => {
               const Icon = SUBJECT_ICONS[sub.id] || BookOpen;
+              const isActive = sub.active !== false;
               return (
                 <DropdownMenuItem
                   key={sub.id}
-                  onClick={() => onUpdateSubject(session.id, sub.id)}
-                  className={session.subject === sub.id ? "bg-primary/5 font-medium" : ""}
+                  onClick={() => isActive && onUpdateSubject(session.id, sub.id)}
+                  disabled={!isActive}
+                  className={`${session.subject === sub.id ? "bg-primary/5 font-medium" : ""} ${!isActive ? "opacity-50 cursor-not-allowed" : ""}`}
                   data-testid={`subject-option-${sub.id}`}
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 w-full">
                     <Icon className="h-4 w-4 text-muted-foreground" />
-                    <div>
+                    <div className="flex-1">
                       <p className="text-sm font-medium">{sub.name}</p>
                       <p className="text-[10px] text-muted-foreground">{sub.desc}</p>
                     </div>
+                    {!isActive && <span className="text-[9px] text-muted-foreground/50 font-medium">Soon</span>}
                   </div>
                 </DropdownMenuItem>
               );

@@ -170,17 +170,16 @@ class SubjectUpdate(BaseModel):
 @api_router.get("/subjects")
 async def get_subjects():
     return [
-        {"id": "general", "name": "General", "desc": "All-purpose academic assistant"},
-        {"id": "dsa", "name": "DSA", "desc": "Data Structures & Algorithms"},
-        {"id": "dbms", "name": "DBMS", "desc": "Database Management Systems"},
-        {"id": "mathematics", "name": "Mathematics", "desc": "Algebra, Calculus & Statistics"},
-        {"id": "physics", "name": "Physics", "desc": "Mechanics, Electromagnetism & more"},
-        {"id": "chemistry", "name": "Chemistry", "desc": "Organic, Inorganic & Physical"},
-        {"id": "biology", "name": "Biology", "desc": "Cell Biology, Genetics & Ecology"},
-        {"id": "computer_science", "name": "Computer Science", "desc": "Programming, OS & Networks"},
-        {"id": "english", "name": "English", "desc": "Grammar, Literature & Writing"},
-        {"id": "history", "name": "History", "desc": "World & Modern History"},
-        {"id": "economics", "name": "Economics", "desc": "Micro & Macro Economics"},
+        {"id": "dsa", "name": "DSA", "desc": "Data Structures & Algorithms", "active": True},
+        {"id": "dbms", "name": "DBMS", "desc": "Database Management Systems", "active": True},
+        {"id": "mathematics", "name": "Mathematics", "desc": "Algebra, Calculus & Statistics", "active": False},
+        {"id": "physics", "name": "Physics", "desc": "Mechanics & Electromagnetism", "active": False},
+        {"id": "chemistry", "name": "Chemistry", "desc": "Organic, Inorganic & Physical", "active": False},
+        {"id": "biology", "name": "Biology", "desc": "Cell Biology, Genetics & Ecology", "active": False},
+        {"id": "computer_science", "name": "Computer Science", "desc": "Programming, OS & Networks", "active": False},
+        {"id": "english", "name": "English", "desc": "Grammar, Literature & Writing", "active": False},
+        {"id": "history", "name": "History", "desc": "World & Modern History", "active": False},
+        {"id": "economics", "name": "Economics", "desc": "Micro & Macro Economics", "active": False},
     ]
 
 # --- Session Endpoints ---
