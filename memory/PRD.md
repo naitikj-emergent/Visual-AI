@@ -1,75 +1,39 @@
-# VisualAI – Intelligent Image Question Answering System
+# VisualAI – DSA & DBMS AI Tutor
 
 ## Original Problem Statement
-Build an AI-powered web app where users upload images and ask questions about them using natural language. The system uses Vision AI to understand visual context and generate meaningful responses.
+Build an AI-powered web app for DSA and DBMS tutoring. Users can ask text questions or upload images (code screenshots, diagrams, flowcharts). Every response follows a mandatory 8-section structured format.
 
 ## Architecture
 - **Frontend**: React + Tailwind CSS + Shadcn UI
-- **Backend**: FastAPI (Python)
-- **Database**: MongoDB (sessions + messages)
+- **Backend**: FastAPI (Python) + MongoDB
 - **AI**: OpenAI GPT-4o Vision via emergentintegrations + Emergent LLM Key
 
-## User Personas
-- Students analyzing diagrams, charts, DSA problems, math papers
-- Researchers extracting info from visual content
-- Professionals needing quick image interpretation
+## Scope Limitation
+- ONLY DSA (Data Structures & Algorithms) and DBMS (Database Management Systems)
+- All other subjects are rejected by the AI
 
-## Core Requirements
-- [x] Image upload (JPEG, PNG, WebP, max 10MB)
-- [x] Text-only questions (image optional)
-- [x] Subject selection (DSA, Math, Physics, Chemistry, Biology, CS, English, History, Economics)
-- [x] Subject-specific AI personas (responds as a teacher of that subject)
-- [x] Natural language question answering
-- [x] AI-powered image analysis (GPT-4o Vision)
-- [x] Conversation history per session
-- [x] Session management (create, list, delete)
-- [x] Responsive UI (desktop sidebar + mobile drawer)
-- [x] Image lightbox zoom + replace image
-- [x] Error handling for invalid inputs
-- [x] Emergent watermark removed
-- [x] "Powered by GPT-4o" text removed
+## Mandatory Response Format (8 Sections)
+1. Subject Identification (DSA or DBMS)
+2. Beginner-Friendly Explanation
+3. Problem Breakdown (Step-by-Step)
+4. Approach / Logic
+5. Complexity Analysis (Best/Average/Worst)
+6. Code Implementation
+7. Code Explanation
+8. Final Summary
 
-## What's Been Implemented (Feb-Mar 2026)
-
-### Iteration 1 (Feb 2026)
-- Full backend API: sessions CRUD, image upload, AI Q&A endpoint
-- Complete frontend: sidebar, empty state, chat interface, image upload, message bubbles, lightbox
-- GPT-4o Vision integration via emergentintegrations
-- MongoDB storage for sessions and messages
-
-### Iteration 2 (Mar 2026)
-- Comprehensive UI/UX polish: compact image bar, refined sidebar, step pills empty state
-- Smooth animations and transitions
-- Improved input area, message bubbles, and typing indicator
-
-### Iteration 3 (Mar 2026)
-- Subject selection (10 subjects with teacher-specific AI prompts)
-- Text-only mode (image is now optional)
-- Quick-start subject buttons on empty state
-- Subject badges in sidebar history
-- Subject dropdown in chat top bar
-- Removed Emergent watermark and "Powered by GPT-4o" text
-- Delete chat functionality verified working
-
-## Testing Results
-- Backend: 100% (10/10 endpoints)
-- Frontend: 100% (all UI flows, subject selection, text-only mode, mobile)
-- AI Integration: Verified with both text-only and image+text
-
-## Prioritized Backlog
-### P1 (High)
-- Voice-based queries (speech-to-text input)
-- Multi-image support per session
-- Confirm dialog before deleting sessions
-
-### P2 (Nice to Have)
-- User authentication (JWT or Google OAuth)
-- Export conversation as PDF
-- Dark mode toggle
-- Mobile app version
+## What's Been Implemented
+- DSA-specific and DBMS-specific AI system prompts with full 8-section template
+- Subject selection (DSA/DBMS cards + dropdown)
+- Text-only mode (image is optional)
+- Image upload for code/diagram analysis
+- Session management (create, delete, switch subjects)
+- Polished responsive UI with Manrope font
+- Emergent watermark fully hidden
+- No "Powered by" branding text
 
 ## Next Tasks
-1. Add voice input for questions
-2. Support multiple images per session
-3. Add user authentication
-4. Dark mode support
+1. Voice-based question input
+2. Export structured answers as PDF
+3. Practice problem generator
+4. Bookmark/save favorite answers
