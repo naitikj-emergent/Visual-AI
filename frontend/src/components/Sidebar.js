@@ -1,4 +1,4 @@
-import { Plus, MessageSquare, Trash2, ImageIcon, Clock, GraduationCap } from "lucide-react";
+import { Plus, MessageSquare, Trash2, ImageIcon, Clock, GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
@@ -31,7 +31,7 @@ const SUBJECT_SHORT = {
   cn: "CN",
 };
 
-export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat, onDelete, loading }) {
+export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat, onDelete, loading, user, onLogout }) {
   return (
     <div className="flex flex-col h-full" data-testid="sidebar">
       {/* Header */}
@@ -145,6 +145,30 @@ export default function Sidebar({ sessions, activeSessionId, onSelect, onNewChat
           )}
         </div>
       </div>
+
+      {/* User section at bottom */}
+      {user && (
+        <div className="mt-auto border-t p-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <span className="text-xs font-bold text-primary uppercase">
+                {user.email?.[0] || "U"}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium truncate" data-testid="sidebar-user-email">{user.email}</p>
+            </div>
+            <button
+              onClick={onLogout}
+              className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors shrink-0"
+              aria-label="Logout"
+              data-testid="logout-btn"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import axios from "axios";
+import apiClient from "@/lib/api";
 import { Send, Loader2, ZoomIn, Upload, BookOpen, ChevronDown, Code, Database, Brain, Cpu, Wifi } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -13,8 +13,6 @@ import {
 import { toast } from "sonner";
 import MessageBubble from "@/components/MessageBubble";
 import ImageLightbox from "@/components/ImageLightbox";
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const SUBJECT_ICONS = {
   general: BookOpen, dsa: Code, dbms: Database, ml: Brain, os: Cpu, cn: Wifi,
@@ -64,7 +62,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
       const base64 = e.target.result.split(",")[1];
       setUploading(true);
       try {
-        await axios.post(`${API}/sessions/${session.id}/image`, {
+        await apiClient.post(`/sessions/${session.id}/image`, {
           image_base64: base64,
           image_mime: file.type,
         });
@@ -100,7 +98,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     setQuestion("");
     setSending(true);
     try {
-      await axios.post(`${API}/sessions/${session.id}/ask`, { text: q });
+      await apiClient.post(`/sessions/${session.id}/ask`, { text: q });
       await onRefresh();
     } catch (err) {
       toast.error(err.response?.data?.detail || "Failed to get response");

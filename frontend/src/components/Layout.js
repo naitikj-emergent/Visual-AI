@@ -1,17 +1,17 @@
 import { useState, useEffect, useCallback } from "react";
-import axios from "axios";
+import apiClient from "@/lib/api";
 import Sidebar from "@/components/Sidebar";
 import ChatInterface from "@/components/ChatInterface";
 import EmptyState from "@/components/EmptyState";
 import SubjectPicker from "@/components/SubjectPicker";
+import { useAuth } from "@/contexts/AuthContext";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
 import { toast } from "sonner";
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-
 export default function Layout() {
+  const { user, logout } = useAuth();
   const [sessions, setSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
@@ -22,7 +22,7 @@ export default function Layout() {
 
   const fetchSessions = useCallback(async () => {
     try {
-      const res = await axios.get(`${API}/sessions`);
+      const res = await apiClient.get("/sessions");
       setSessions(res.data);
     } catch (err) {
       console.error("Failed to fetch sessions:", err);
@@ -33,7 +33,7 @@ export default function Layout() {
 
   const fetchSession = useCallback(async (id) => {
     try {
-      const res = await axios.get(`${API}/sessions/${id}`);
+      const res = await apiClient.get(`/sessions/${id}`);
       setActiveSession(res.data);
     } catch (err) {
       console.error("Failed to fetch session:", err);
@@ -43,7 +43,7 @@ export default function Layout() {
 
   const fetchSubjects = useCallback(async () => {
     try {
-      const res = await axios.get(`${API}/subjects`);
+      const res = await apiClient.get("/subjects");
       setSubjects(res.data);
     } catch (err) {
       console.error("Failed to fetch subjects:", err);
@@ -65,7 +65,7 @@ export default function Layout() {
 
   const createSession = async (subject) => {
     try {
-      const res = await axios.post(`${API}/sessions`, { title: "New Chat", subject });
+      const res = await apiClient.post("/sessions", { title: "New Chat", subject });
       setSessions((prev) => [
         { id: res.data.id, title: res.data.title, subject: res.data.subject, has_image: false, message_count: 0, created_at: res.data.created_at, updated_at: res.data.updated_at },
         ...prev,
@@ -94,7 +94,7 @@ export default function Layout() {
 
   const deleteSession = async (id) => {
     try {
-      await axios.delete(`${API}/sessions/${id}`);
+      await apiClient.delete(`/sessions/${id}`);
       setSessions((prev) => prev.filter((s) => s.id !== id));
       if (activeSessionId === id) {
         setActiveSessionId(null);
@@ -108,7 +108,7 @@ export default function Layout() {
 
   const updateSubject = async (sessionId, subject) => {
     try {
-      await axios.patch(`${API}/sessions/${sessionId}/subject`, { subject });
+      await apiClient.patch(`/sessions/${sessionId}/subject`, { subject });
       await fetchSession(sessionId);
       await fetchSessions();
       toast.success("Subject updated");
@@ -135,6 +135,8 @@ export default function Layout() {
       onNewChat={handleNewChat}
       onDelete={deleteSession}
       loading={loading}
+      user={user}
+      onLogout={logout}
     />
   );
 

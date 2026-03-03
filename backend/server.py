@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -8,8 +9,10 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+from passlib.context import CryptContext
+from jose import jwt, JWTError
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -18,12 +21,92 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+JWT_SECRET = os.environ['JWT_SECRET_KEY']
+JWT_ALGORITHM = os.environ['JWT_ALGORITHM']
+JWT_EXPIRY_HOURS = int(os.environ['JWT_EXPIRY_HOURS'])
+
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
+security = HTTPBearer()
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# --- Auth Helpers ---
+def hash_password(password: str) -> str:
+    return pwd_context.hash(password)
+
+def verify_password(plain: str, hashed: str) -> bool:
+    return pwd_context.verify(plain, hashed)
+
+def create_token(user_id: str, email: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRY_HOURS),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    try:
+        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("sub")
+        email = payload.get("email")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        return {"user_id": user_id, "email": email}
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+# --- Auth Models ---
+class AuthRegister(BaseModel):
+    email: str
+    password: str
+
+class AuthLogin(BaseModel):
+    email: str
+    password: str
+
+# --- Auth Endpoints ---
+@api_router.post("/auth/register")
+async def register(data: AuthRegister):
+    email = data.email.strip().lower()
+    if not email or not data.password:
+        raise HTTPException(status_code=400, detail="Email and password are required")
+    if len(data.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+
+    existing = await db.users.find_one({"email": email}, {"_id": 0, "id": 1})
+    if existing:
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    user_id = str(uuid.uuid4())
+    await db.users.insert_one({
+        "id": user_id,
+        "email": email,
+        "password_hash": hash_password(data.password),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    token = create_token(user_id, email)
+    return {"token": token, "user": {"id": user_id, "email": email}}
+
+@api_router.post("/auth/login")
+async def login(data: AuthLogin):
+    email = data.email.strip().lower()
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user or not verify_password(data.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    token = create_token(user["id"], user["email"])
+    return {"token": token, "user": {"id": user["id"], "email": user["email"]}}
+
+@api_router.get("/auth/me")
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return {"id": current_user["user_id"], "email": current_user["email"]}
+
+# --- Structured Response Template ---
 STRUCTURED_RESPONSE_TEMPLATE = """
 You MUST follow this EXACT response structure for EVERY question. Do NOT skip any section. Do NOT add extra sections. ONLY these 6 sections, in this exact order:
 
@@ -93,6 +176,7 @@ class MessageModel(BaseModel):
 class SessionModel(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str = ""
     title: str = "New Chat"
     subject: str = "general"
     image_base64: Optional[str] = None
@@ -136,18 +220,23 @@ async def get_subjects():
         {"id": "cn", "name": "Computer Networks", "desc": "Protocols, Layers & Security", "active": False},
     ]
 
-# --- Session Endpoints ---
+# --- Session Endpoints (all protected) ---
 @api_router.post("/sessions", response_model=SessionModel)
-async def create_session(data: SessionCreate):
-    session = SessionModel(title=data.title or "New Chat", subject=data.subject or "general")
+async def create_session(data: SessionCreate, current_user: dict = Depends(get_current_user)):
+    session = SessionModel(
+        title=data.title or "New Chat",
+        subject=data.subject or "general",
+        user_id=current_user["user_id"],
+    )
     doc = session.model_dump()
     await db.sessions.insert_one(doc)
     return session
 
 @api_router.get("/sessions", response_model=List[SessionListItem])
-async def list_sessions():
+async def list_sessions(current_user: dict = Depends(get_current_user)):
     sessions = await db.sessions.find(
-        {}, {"_id": 0, "id": 1, "title": 1, "subject": 1, "image_base64": 1, "messages": 1, "created_at": 1, "updated_at": 1}
+        {"user_id": current_user["user_id"]},
+        {"_id": 0, "id": 1, "title": 1, "subject": 1, "image_base64": 1, "messages": 1, "created_at": 1, "updated_at": 1}
     ).sort("updated_at", -1).to_list(100)
     result = []
     for s in sessions:
@@ -163,25 +252,29 @@ async def list_sessions():
     return result
 
 @api_router.get("/sessions/{session_id}", response_model=SessionModel)
-async def get_session(session_id: str):
-    session = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+async def get_session(session_id: str, current_user: dict = Depends(get_current_user)):
+    session = await db.sessions.find_one(
+        {"id": session_id, "user_id": current_user["user_id"]}, {"_id": 0}
+    )
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     return SessionModel(**session)
 
 @api_router.delete("/sessions/{session_id}")
-async def delete_session(session_id: str):
-    result = await db.sessions.delete_one({"id": session_id})
+async def delete_session(session_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.sessions.delete_one({"id": session_id, "user_id": current_user["user_id"]})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Session not found")
     return {"status": "deleted"}
 
 # --- Update subject ---
 @api_router.patch("/sessions/{session_id}/subject")
-async def update_subject(session_id: str, data: SubjectUpdate):
+async def update_subject(session_id: str, data: SubjectUpdate, current_user: dict = Depends(get_current_user)):
     if data.subject not in SUBJECTS:
         raise HTTPException(status_code=400, detail="Invalid subject")
-    session = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+    session = await db.sessions.find_one(
+        {"id": session_id, "user_id": current_user["user_id"]}, {"_id": 0}
+    )
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     await db.sessions.update_one(
@@ -192,8 +285,10 @@ async def update_subject(session_id: str, data: SubjectUpdate):
 
 # --- Image Upload ---
 @api_router.post("/sessions/{session_id}/image")
-async def upload_image(session_id: str, data: ImageUpload):
-    session = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+async def upload_image(session_id: str, data: ImageUpload, current_user: dict = Depends(get_current_user)):
+    session = await db.sessions.find_one(
+        {"id": session_id, "user_id": current_user["user_id"]}, {"_id": 0}
+    )
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     await db.sessions.update_one(
@@ -208,8 +303,10 @@ async def upload_image(session_id: str, data: ImageUpload):
 
 # --- Ask Question (image is optional) ---
 @api_router.post("/sessions/{session_id}/ask", response_model=MessageModel)
-async def ask_question(session_id: str, data: MessageCreate):
-    session = await db.sessions.find_one({"id": session_id}, {"_id": 0})
+async def ask_question(session_id: str, data: MessageCreate, current_user: dict = Depends(get_current_user)):
+    session = await db.sessions.find_one(
+        {"id": session_id, "user_id": current_user["user_id"]}, {"_id": 0}
+    )
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
