@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
-import { Send, Loader2, ZoomIn, X, Upload, BookOpen, ChevronDown, Code, Database, Brain, Cpu, Wifi } from "lucide-react";
+import { Send, Loader2, ZoomIn, Upload, BookOpen, ChevronDown, Code, Database, Brain, Cpu, Wifi } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -93,12 +93,6 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     if (file) processFile(file);
   };
 
-  const handleRemoveImage = async () => {
-    // We can't truly remove, but we can replace — for now just close preview
-    // The image stays on the session but user can replace it
-    setShowDropZone(true);
-  };
-
   const handleAsk = async (e) => {
     e.preventDefault();
     if (!question.trim() || sending) return;
@@ -164,8 +158,26 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
       {/* Chat messages area */}
       <ScrollArea className="flex-1">
         <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-5">
+          {/* Uploaded image — shown in chat area */}
+          {hasImage && (
+            <div className="animate-fade-in-up" data-testid="chat-image-display">
+              <div className="inline-block rounded-xl overflow-hidden border bg-muted/30 cursor-pointer transition-all duration-200 hover:shadow-lg max-w-xs" onClick={() => setLightboxOpen(true)}>
+                <img src={imageSrc} alt="Uploaded" className="max-h-52 object-contain" />
+              </div>
+              <div className="flex items-center gap-2 mt-1.5">
+                <button onClick={() => setLightboxOpen(true)} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1" data-testid="zoom-image-btn">
+                  <ZoomIn className="h-3 w-3" /> View full size
+                </button>
+                <span className="text-muted-foreground/30 text-[10px]">|</span>
+                <button onClick={() => setShowDropZone(true)} className="text-[11px] text-muted-foreground hover:text-primary transition-colors" data-testid="replace-image-btn">
+                  Replace
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Welcome prompt */}
-          {messages.length === 0 && (
+          {messages.length === 0 && !hasImage && (
             <div className="text-center py-12 animate-fade-in-up" data-testid="ask-prompt">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                 <SubjectIcon className="h-7 w-7 text-primary" />
@@ -205,45 +217,11 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
         </div>
       </ScrollArea>
 
-      {/* Bottom section: image preview / upload + input */}
+      {/* Bottom section: upload zone + input */}
       <div className="border-t bg-background" data-testid="input-area">
         <div className="max-w-3xl mx-auto px-3 md:px-4">
 
-          {/* Image preview chip — visible above input when image is attached */}
-          {hasImage && !showDropZone && (
-            <div className="pt-3 pb-1 animate-fade-in" data-testid="image-preview-chip">
-              <div className="inline-flex items-center gap-2 rounded-xl border bg-muted/40 p-1.5 pr-2">
-                <div
-                  className="h-16 w-20 rounded-lg overflow-hidden cursor-pointer border bg-muted/50 transition-all hover:ring-2 hover:ring-primary/30"
-                  onClick={() => setLightboxOpen(true)}
-                  data-testid="preview-thumbnail"
-                >
-                  <img src={imageSrc} alt="Attached" className="h-full w-full object-cover" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setLightboxOpen(true)}
-                      className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-                      data-testid="zoom-image-btn"
-                    >
-                      <ZoomIn className="h-3 w-3" /> View
-                    </button>
-                    <span className="text-muted-foreground/30">|</span>
-                    <button
-                      onClick={handleRemoveImage}
-                      className="text-[11px] text-muted-foreground hover:text-destructive transition-colors flex items-center gap-1"
-                      data-testid="replace-image-btn"
-                    >
-                      <X className="h-3 w-3" /> Replace
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Inline drop zone — compact, near input */}
+          {/* Inline drop zone — only visible while uploading */}
           {showDropZone && (
             <div className="pt-3 pb-1 animate-fade-in-up" data-testid="image-section">
               <div
