@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import apiClient from "@/lib/api";
-import { Send, Loader2, ZoomIn, Upload, BookOpen, ChevronDown, Code, Database, Brain, Cpu, Wifi } from "lucide-react";
+import { Send, Loader2, ZoomIn, Upload, BookOpen, ChevronDown, Code, Database, Brain, Cpu, Wifi, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -31,8 +31,9 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [showDropZone, setShowDropZone] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Staged image: preview near input, not yet shown in chat
+  const [stagedImage, setStagedImage] = useState(null); // { dataUrl, base64, mime }
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const fileRef = useRef(null);
@@ -44,7 +45,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
   useEffect(() => { scrollToBottom(); }, [session?.messages]);
 
   useEffect(() => {
-    setShowDropZone(false);
+    setStagedImage(null);
     setTimeout(() => inputRef.current?.focus(), 300);
   }, [session?.id]);
 
@@ -59,18 +60,21 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     }
     const reader = new FileReader();
     reader.onload = async (e) => {
-      const base64 = e.target.result.split(",")[1];
+      const fullDataUrl = e.target.result;
+      const base64 = fullDataUrl.split(",")[1];
+      // Stage locally for preview near input
+      setStagedImage({ dataUrl: fullDataUrl, base64, mime: file.type });
+      // Upload to backend so AI can reference it
       setUploading(true);
       try {
         await apiClient.post(`/sessions/${session.id}/image`, {
           image_base64: base64,
           image_mime: file.type,
         });
-        toast.success("Image attached");
-        setShowDropZone(false);
-        await onRefresh();
+        toast.success("Image attached — send a message to include it");
       } catch {
         toast.error("Failed to upload image");
+        setStagedImage(null);
       } finally {
         setUploading(false);
       }
@@ -86,9 +90,12 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
 
   const handleDrop = (e) => {
     e.preventDefault();
-    setShowDropZone(false);
     const file = e.dataTransfer?.files?.[0];
     if (file) processFile(file);
+  };
+
+  const removeStagedImage = () => {
+    setStagedImage(null);
   };
 
   const handleAsk = async (e) => {
@@ -96,6 +103,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
     if (!question.trim() || sending) return;
     const q = question.trim();
     setQuestion("");
+    // Clear staged image so it moves to chat after refresh
+    setStagedImage(null);
     setSending(true);
     try {
       await apiClient.post(`/sessions/${session.id}/ask`, { text: q });
@@ -111,6 +120,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
   const hasImage = !!session.image_base64;
   const messages = session.messages || [];
   const imageSrc = hasImage ? `data:${session.image_mime || 'image/jpeg'};base64,${session.image_base64}` : null;
+  // Show image in chat only after a message has been sent (no staged preview)
+  const showImageInChat = hasImage && !stagedImage && messages.length > 0;
   const currentSubject = subjects.find(s => s.id === session.subject) || { id: "dsa", name: "DSA" };
   const SubjectIcon = SUBJECT_ICONS[currentSubject.id] || BookOpen;
 
@@ -156,8 +167,8 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
       {/* Chat messages area */}
       <ScrollArea className="flex-1">
         <div className="max-w-3xl mx-auto p-4 md:p-6 space-y-5">
-          {/* Uploaded image — shown in chat area */}
-          {hasImage && (
+          {/* Image shown in chat ONLY after user has sent a message */}
+          {showImageInChat && (
             <div className="animate-fade-in-up" data-testid="chat-image-display">
               <div className="inline-block rounded-xl overflow-hidden border bg-muted/30 cursor-pointer transition-all duration-200 hover:shadow-lg max-w-xs" onClick={() => setLightboxOpen(true)}>
                 <img src={imageSrc} alt="Uploaded" className="max-h-52 object-contain" />
@@ -166,16 +177,12 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                 <button onClick={() => setLightboxOpen(true)} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1" data-testid="zoom-image-btn">
                   <ZoomIn className="h-3 w-3" /> View full size
                 </button>
-                <span className="text-muted-foreground/30 text-[10px]">|</span>
-                <button onClick={() => setShowDropZone(true)} className="text-[11px] text-muted-foreground hover:text-primary transition-colors" data-testid="replace-image-btn">
-                  Replace
-                </button>
               </div>
             </div>
           )}
 
           {/* Welcome prompt */}
-          {messages.length === 0 && !hasImage && (
+          {messages.length === 0 && !stagedImage && !hasImage && (
             <div className="text-center py-12 animate-fade-in-up" data-testid="ask-prompt">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                 <SubjectIcon className="h-7 w-7 text-primary" />
@@ -215,50 +222,43 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
         </div>
       </ScrollArea>
 
-      {/* Bottom section: upload zone + input */}
+      {/* Bottom section: staged image preview + input */}
       <div className="border-t bg-background" data-testid="input-area">
         <div className="max-w-3xl mx-auto px-3 md:px-4">
 
-          {/* Inline drop zone — only visible while uploading */}
-          {showDropZone && (
-            <div className="pt-3 pb-1 animate-fade-in-up" data-testid="image-section">
-              <div
-                className={`relative rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-all duration-200 border-border/70 hover:border-primary/30 hover:bg-primary/[0.02]`}
-                onClick={() => fileRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={handleDrop}
-                data-testid="drop-zone"
-              >
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleFileChange}
-                  className="hidden"
-                  data-testid="file-input"
+          {/* Staged image thumbnail preview near input */}
+          {stagedImage && (
+            <div className="pt-3 pb-1 animate-fade-in-up" data-testid="staged-image-preview">
+              <div className="inline-flex items-start gap-2 rounded-lg border bg-muted/30 p-2">
+                <img
+                  src={stagedImage.dataUrl}
+                  alt="Staged"
+                  className="h-16 w-16 object-cover rounded-md border"
+                  data-testid="staged-image-thumb"
                 />
-                {uploading ? (
-                  <div className="flex items-center justify-center gap-2 py-1">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-sm text-muted-foreground">Uploading...</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-3">
-                    <Upload className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Drop image or click to browse</span>
-                    <span className="text-[10px] text-muted-foreground/50">JPEG, PNG, WebP &middot; Max 10MB</span>
-                  </div>
-                )}
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted-foreground">Image ready to send</span>
+                  <button
+                    onClick={removeStagedImage}
+                    className="inline-flex items-center gap-1 text-[11px] text-destructive hover:text-destructive/80 transition-colors"
+                    data-testid="remove-staged-image-btn"
+                  >
+                    <X className="h-3 w-3" /> Remove
+                  </button>
+                </div>
               </div>
-              <button
-                className="text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-1.5 ml-1"
-                onClick={() => setShowDropZone(false)}
-                data-testid="cancel-upload-btn"
-              >
-                Cancel
-              </button>
             </div>
           )}
+
+          {/* Hidden file input */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileChange}
+            className="hidden"
+            data-testid="file-input"
+          />
 
           {/* Input bar */}
           <form onSubmit={handleAsk} className="py-3" data-testid="ask-form">
@@ -267,21 +267,22 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
                 <TooltipTrigger asChild>
                   <button
                     type="button"
-                    onClick={() => setShowDropZone(!showDropZone)}
-                    className={`p-1.5 rounded-lg transition-colors ${showDropZone ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className={`p-1.5 rounded-lg transition-colors ${stagedImage ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
                     data-testid="inline-upload-btn"
                   >
-                    <Upload className="h-4 w-4" />
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>{hasImage ? "Replace image" : "Attach image"}</TooltipContent>
+                <TooltipContent>{stagedImage || hasImage ? "Replace image" : "Attach image"}</TooltipContent>
               </Tooltip>
               <input
                 ref={inputRef}
                 type="text"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder={SUBJECT_PLACEHOLDERS[currentSubject.id] || "Type your question..."}
+                placeholder={stagedImage ? "Ask about this image..." : (SUBJECT_PLACEHOLDERS[currentSubject.id] || "Type your question...")}
                 disabled={sending}
                 className="flex-1 h-12 bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="question-input"
@@ -302,7 +303,7 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
       </div>
 
       {/* Lightbox */}
-      {hasImage && (
+      {hasImage && imageSrc && (
         <ImageLightbox open={lightboxOpen} onClose={() => setLightboxOpen(false)} imageSrc={imageSrc} />
       )}
     </div>
