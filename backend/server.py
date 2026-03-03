@@ -342,14 +342,29 @@ async def ask_question(session_id: str, data: MessageCreate, current_user: dict 
 
     existing_messages = session.get("messages", [])
     subject = session.get("subject", "general")
+    is_first_question = len(existing_messages) == 0
     system_message = SUBJECTS.get(subject, SUBJECTS["general"])
 
-    # Add image context to system message if image exists
+    # For follow-up questions, switch to conversational mode
+    if not is_first_question:
+        system_message += """
+
+IMPORTANT — FOLLOW-UP MODE:
+The student is continuing a conversation. This is NOT a new question — it is a follow-up to the previous discussion.
+- Do NOT repeat the 6-section structure. Respond naturally and conversationally like a real tutor would.
+- Directly address what the student is asking. If they say "explain more", go deeper on the previous topic.
+- If they ask a completely new/different topic, THEN use the full 6-section structure.
+- Be warm, encouraging, and feel like a real human tutor — use phrases like "Great question!", "Let me break this down further...", "Think of it this way..." etc.
+- Use code blocks, bullet points, and examples where helpful, but don't force a rigid structure.
+- Reference the previous conversation naturally (e.g., "As I mentioned earlier...", "Building on the approach we discussed...").
+"""
+
+    # Add image context
     has_image = bool(session.get("image_base64"))
     if has_image:
-        system_message += "\n\nThe user has uploaded an image. Analyze it carefully when answering. Use the visual content to provide a thorough, structured response."
-    else:
-        system_message += "\n\nThe user has not uploaded an image. Answer their text questions following the structured format. If they reference an image, remind them they can upload one."
+        system_message += "\n\nThe user has uploaded an image. Analyze it carefully when answering."
+    elif is_first_question:
+        system_message += "\n\nThe user has not uploaded an image. If they reference one, remind them they can upload one."
 
     try:
         api_key = os.environ.get("EMERGENT_LLM_KEY")
@@ -365,14 +380,14 @@ async def ask_question(session_id: str, data: MessageCreate, current_user: dict 
 
         # Build context from conversation history
         context_parts = []
-        for msg in existing_messages[-6:]:
-            prefix = "User" if msg["role"] == "user" else "Assistant"
+        for msg in existing_messages[-8:]:
+            prefix = "Student" if msg["role"] == "user" else "Tutor"
             context_parts.append(f"{prefix}: {msg['text']}")
 
         full_prompt = ""
         if context_parts:
-            full_prompt = "Previous conversation:\n" + "\n".join(context_parts) + "\n\n"
-        full_prompt += f"User's current question: {data.text}"
+            full_prompt = "Here is our conversation so far:\n\n" + "\n\n".join(context_parts) + "\n\n---\n\n"
+        full_prompt += f"Student: {data.text}"
 
         # Build message with or without image
         file_contents = []
