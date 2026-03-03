@@ -198,11 +198,25 @@ export default function ChatInterface({ session, subjects, onRefresh, onUpdateSu
           {/* Messages */}
           {messages.length > 0 && (
             <div className="space-y-6" data-testid="messages-container">
-              {messages.map((msg, idx) => (
-                <div key={msg.id} className="animate-fade-in-up" style={{ animationDelay: `${Math.min(idx * 0.04, 0.32)}s` }}>
-                  <MessageBubble message={msg} />
-                </div>
-              ))}
+              {messages.map((msg, idx) => {
+                const prev = messages[idx - 1];
+                // Add a visual separator when a new user question starts after an AI response
+                const isNewTurn = idx > 0 && msg.role === "user" && prev?.role === "assistant";
+                return (
+                  <div key={msg.id}>
+                    {isNewTurn && (
+                      <div className="my-6 flex items-center gap-3" data-testid="turn-separator">
+                        <div className="flex-1 h-px bg-border/50" />
+                        <span className="text-[10px] text-muted-foreground/40 font-medium uppercase tracking-widest">New Question</span>
+                        <div className="flex-1 h-px bg-border/50" />
+                      </div>
+                    )}
+                    <div className="animate-fade-in-up" style={{ animationDelay: `${Math.min(idx * 0.04, 0.32)}s` }}>
+                      <MessageBubble message={msg} />
+                    </div>
+                  </div>
+                );
+              })}
               {sending && (
                 <div className="flex items-start gap-3 animate-fade-in-up" data-testid="typing-indicator">
                   <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 ring-1 ring-primary/5">
