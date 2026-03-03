@@ -67,6 +67,7 @@ VisualAI is an intelligent web-based AI tutor that allows users to upload images
 - [x] Responsive layout with mobile sidebar drawer
 - [x] **JWT Authentication** (email + password, register, login, protected routes, user-scoped sessions)
 - [x] Logout with user info display in sidebar
+- [x] **Code block rendering** with syntax highlighting, language labels, and copy buttons (react-markdown + react-syntax-highlighter)
 
 ## Upcoming Tasks (P1)
 - [ ] Confirmation dialog before deleting a chat session

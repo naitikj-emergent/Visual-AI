@@ -3,8 +3,9 @@ import axios from "axios";
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 // Create axios instance with interceptors to handle auth
+// Use relative path /api to avoid 307 redirect issues on the same domain
 const apiClient = axios.create({
-  baseURL: `${API_URL}/api`,
+  baseURL: "/api",
 });
 
 // Request interceptor to always add token from localStorage
