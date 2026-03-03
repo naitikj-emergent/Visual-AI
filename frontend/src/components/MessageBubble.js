@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { User, Bot, Copy, Check } from "lucide-react";
+import { User, Bot, Copy, Check, CodeXml, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -26,6 +26,7 @@ function CopyButton({ text }) {
 }
 
 function CodeBlock({ inline, className, children, ...props }) {
+  const [expanded, setExpanded] = useState(false);
   const match = /language-(\w+)/.exec(className || "");
   const codeText = String(children).replace(/\n$/, "");
 
@@ -33,27 +34,47 @@ function CodeBlock({ inline, className, children, ...props }) {
     const lang = match ? match[1] : "text";
     return (
       <div className="rounded-lg border border-border/80 overflow-hidden my-3 shadow-sm" data-testid="code-block">
-        <div className="flex items-center justify-between px-3.5 py-2 bg-muted/60 border-b border-border/60">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{lang}</span>
-          <CopyButton text={codeText} />
-        </div>
-        <SyntaxHighlighter
-          style={oneLight}
-          language={lang}
-          PreTag="div"
-          customStyle={{
-            margin: 0,
-            padding: "0.875rem 1rem",
-            fontSize: "0.82rem",
-            lineHeight: 1.6,
-            background: "hsl(210 40% 98.5%)",
-            borderRadius: 0,
-          }}
-          codeTagProps={{ style: { fontFamily: "'JetBrains Mono', monospace" } }}
-          {...props}
+        {/* Collapsed: show a button to reveal code */}
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center justify-between w-full px-3.5 py-2.5 bg-muted/60 hover:bg-muted/80 transition-colors text-left"
+          data-testid="toggle-code-btn"
         >
-          {codeText}
-        </SyntaxHighlighter>
+          <div className="flex items-center gap-2">
+            <CodeXml className="h-3.5 w-3.5 text-primary" />
+            <span className="text-[12px] font-semibold text-foreground/80">{lang.toUpperCase()} Code</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {expanded && <CopyButton text={codeText} />}
+            {expanded ? (
+              <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+          </div>
+        </button>
+
+        {/* Expanded: show syntax-highlighted code */}
+        {expanded && (
+          <SyntaxHighlighter
+            style={oneLight}
+            language={lang}
+            PreTag="div"
+            customStyle={{
+              margin: 0,
+              padding: "0.875rem 1rem",
+              fontSize: "0.82rem",
+              lineHeight: 1.6,
+              background: "hsl(210 40% 98.5%)",
+              borderRadius: 0,
+              borderTop: "1px solid hsl(214 20% 91% / 0.6)",
+            }}
+            codeTagProps={{ style: { fontFamily: "'JetBrains Mono', monospace" } }}
+            {...props}
+          >
+            {codeText}
+          </SyntaxHighlighter>
+        )}
       </div>
     );
   }
